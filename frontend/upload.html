@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Upload Track | BeatBay</title>
+        <link rel="stylesheet" href="styles.css" />
+    </head>
+    <body>
+        <main class="upload-main">
+            <div class="upload-workspace">
+                <header
+                    class="upload-navigation"
+                    aria-label="Page navigation"></header>
+                <div class="upload-heading">
+                    <p class="upload-eyebrow">Track Management</p>
+                    <h1>Upload Track</h1>
+                    <p>
+                        Add an audio file and follow its progress from upload to
+                        registration.
+                    </p>
+                </div>
+                <div class="upload-panels">
+                    <section
+                        class="upload-panel audio-panel"
+                        aria-labelledby="audio-heading">
+                        <div class="panel-heading">
+                            <h2 id="audio-heading">Audio file</h2>
+                            <p>Choose the source file for your track.</p>
+                        </div>
+                        <div class="audio-drop-area"></div>
+                        <p class="upload-guidance">
+                            You can follow each step in the progress panel.
+                        </p>
+                    </section>
+                    <section
+                        class="upload-panel progress-panel"
+                        aria-labelledby="progress-heading">
+                        <h2 id="progress-heading">Upload progress</h2>
+                        <div class="progress-content"></div>
+                    </section>
+                </div>
+            </div>
+        </main>
+        <footer class="player" aria-label="음악 재생 영역"></footer>
+    </body>
+</html>

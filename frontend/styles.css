@@ -1,0 +1,166 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    margin: 0;
+    background: #121212;
+}
+
+.main-content {
+    display: flex;
+    flex: 1;
+    justify-content: center;
+    padding: 32px 28px 0 0;
+}
+
+.content {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 38px;
+    max-width: 808px;
+}
+
+.navigation-and-releases {
+    display: flex;
+    flex-direction: column;
+    gap: 37px;
+}
+
+.navigation {
+    height: 48px;
+}
+
+.releases {
+    height: 227px;
+}
+
+.songs {
+    flex: 1;
+}
+
+.player {
+    flex: 0 0 112px;
+    background: rgb(18 18 18 / 64%);
+    backdrop-filter: blur(37px);
+}
+
+.upload-main {
+    flex: 1;
+    padding: 32px 24px 0;
+    color: #f5f5f5;
+    font-family: Manrope, sans-serif;
+}
+
+.upload-workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 32px;
+    max-width: 1088px;
+    margin: 0 auto;
+}
+
+.upload-navigation {
+    height: 61px;
+    border-bottom: 1px solid #2a2a2a;
+}
+
+.upload-heading,
+.panel-heading {
+    display: flex;
+    flex-direction: column;
+}
+
+.upload-heading {
+    gap: 8px;
+}
+
+.upload-heading p,
+.upload-heading h1,
+.upload-panel h2,
+.upload-panel p {
+    margin: 0;
+}
+
+.upload-heading .upload-eyebrow {
+    color: #b9e9ca;
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 16px;
+    letter-spacing: 1.45px;
+    text-transform: uppercase;
+}
+
+.upload-heading h1 {
+    font-size: 46px;
+    line-height: 56px;
+    letter-spacing: -1.6px;
+}
+
+.upload-heading p {
+    color: #a5a5a5;
+    font-size: 16px;
+    line-height: 24px;
+}
+
+.upload-panels {
+    display: flex;
+    align-items: stretch;
+    gap: 24px;
+}
+
+.upload-panel {
+    min-width: 0;
+    padding: 24px;
+    border: 1px solid #343434;
+    border-radius: 16px;
+    background: #1b1b1b;
+}
+
+.audio-panel {
+    display: flex;
+    flex: 0 1 600px;
+    flex-direction: column;
+    gap: 20px;
+}
+
+.progress-panel {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.panel-heading {
+    gap: 4px;
+}
+
+.upload-panel h2 {
+    font-size: 22px;
+    line-height: 30px;
+}
+
+.panel-heading p {
+    color: #a5a5a5;
+    font-size: 14px;
+    line-height: 22px;
+}
+
+.audio-drop-area {
+    height: 290px;
+}
+
+.upload-panel .upload-guidance {
+    padding-left: 24px;
+    color: #a5a5a5;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+.progress-content {
+    flex: 1;
+}
