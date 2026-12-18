@@ -32,7 +32,20 @@ body {
 }
 
 .navigation {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
     height: 48px;
+}
+
+.upload-link {
+    padding: 10px 20px;
+    border-radius: 24px;
+    background: #b9e9ca;
+    color: #121212;
+    font-family: Manrope, sans-serif;
+    font-weight: 700;
+    text-decoration: none;
 }
 
 .releases {
@@ -151,7 +164,23 @@ body {
 }
 
 .audio-drop-area {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 20px;
     height: 290px;
+    border: 1px dashed #777;
+    border-radius: 12px;
+}
+
+.audio-drop-area input {
+    max-width: 220px;
+    color: #a5a5a5;
+}
+
+.audio-drop-area label {
+    cursor: pointer;
 }
 
 .upload-panel .upload-guidance {

@@ -28,7 +28,16 @@
                             <h2 id="audio-heading">Audio file</h2>
                             <p>Choose the source file for your track.</p>
                         </div>
-                        <div class="audio-drop-area"></div>
+                        <div class="audio-drop-area" id="drop-area">
+                            <p>Drop a WAV file here</p>
+                            <label class="upload-link" for="audio-file"
+                                >Browse files</label
+                            >
+                            <input
+                                id="audio-file"
+                                type="file"
+                                accept=".wav,audio/wav" />
+                        </div>
                         <p class="upload-guidance">
                             You can follow each step in the progress panel.
                         </p>
@@ -37,11 +46,18 @@
                         class="upload-panel progress-panel"
                         aria-labelledby="progress-heading">
                         <h2 id="progress-heading">Upload progress</h2>
-                        <div class="progress-content"></div>
+                        <div
+                            class="progress-content"
+                            id="upload-status"
+                            role="status"
+                            aria-live="polite">
+                            Waiting for a file.
+                        </div>
                     </section>
                 </div>
             </div>
         </main>
         <footer class="player" aria-label="음악 재생 영역"></footer>
+        <script type="module" src="dist/main.js"></script>
     </body>
 </html>

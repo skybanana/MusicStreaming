@@ -1,0 +1,37 @@
+%% 목표 아키텍처: 현재 구현 상태와 다를 수 있음
+flowchart LR
+    Client["웹 클라이언트"]
+
+    subgraph App["단일 Go 애플리케이션"]
+        API["HTTP API<br/>로그인 · 계정 · 업로드 · 검색 · 재생 · 상태 조회"]
+        Aggregator["재생 이벤트 처리 작업<br/>통계 집계 · 최근 재생 위치 갱신"]
+
+        subgraph Worker["트랜스코딩 워커 작업"]
+            Job["작업 처리<br/>상태 갱신 · 결과 확인"]
+            FFmpeg["FFmpeg<br/>외부 프로세스: 음원 변환"]
+            FFprobe["ffprobe<br/>외부 프로세스: 결과 검증"]
+            Job -->|"실행"| FFmpeg
+            Job -->|"실행"| FFprobe
+        end
+    end
+
+    DB[("PostgreSQL<br/>계정 · 곡 메타데이터 · 작업 상태<br/>재생 이벤트 · 통계 · 최근 재생 위치")]
+    Queue["RabbitMQ<br/>트랜스코딩 작업 큐"]
+    Kafka["Kafka<br/>재생 · 재생 위치 이벤트"]
+    Search[("Elasticsearch<br/>곡 검색 인덱스")]
+    Files["로컬 파일 시스템<br/>원본 · 재생용 파일"]
+
+    Client <-->|"HTTP 요청 · 응답"| API
+    API -->|"계정 · 곡 · 작업 · 통계 · 재생 위치 기록 및 조회"| DB
+    API -->|"변환 작업 발행"| Queue
+    API -->|"재생 · 재생 위치 이벤트 발행"| Kafka
+    API -->|"곡 검색"| Search
+    API -->|"원본 저장 · 재생 파일 전송"| Files
+    Queue -->|"작업 전달"| Job
+    Kafka -->|"재생 · 재생 위치 이벤트 전달"| Aggregator
+    Aggregator -->|"이벤트 기록 · 통계 및 재생 위치 갱신"| DB
+    Job -->|"작업 상태 · 곡 메타데이터 갱신"| DB
+    Job -->|"곡 메타데이터 검색 인덱싱"| Search
+    FFmpeg <-->|"원본 읽기 · 변환 파일 쓰기"| Files
+    FFprobe -->|"변환 파일 검사"| Files
+    Job -->|"검증된 파일 확정"| Files

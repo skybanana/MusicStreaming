@@ -1,20 +1,12 @@
-package api
+package main
 
 import (
-	"fmt"
+	"log"
 	"net/http"
-	"os"
 )
 
+// main은 HTTP 서버를 실행한다.
 func main() {
-	err := http.ListenAndServe(
-		":18080",
-		http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-			fmt.Fprintf(w, "Hello, %s!", r.URL.Path[1:])
-		}),
-	)
-	if err != nil {
-		fmt.Printf("failed to erminate server: %v", err)
-		os.Exit(1)
-	}
+	log.Println("서버 주소: http://localhost:18080")
+	log.Fatal(http.ListenAndServe(":18080", newRouter()))
 }
