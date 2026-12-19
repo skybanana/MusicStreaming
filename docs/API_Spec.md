@@ -129,7 +129,7 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 경로 | `POST /api/uploads` |
-| 요청 | `multipart/form-data`의 첫 번째 `file` 필드에 WAV 파일 전송. 요청 전체 최대 100 MiB |
-| 성공 | `201 Created`, `{"id":"original-...wav"}` |
-| 범위 | WAV 원본 저장만 제공. 위 목표 API의 작업 상태 조회, 계정, 검색, 변환, 재생 및 집계는 아직 구현되지 않았다. 현재 오류 본문은 목표 API의 공통 오류 형식과 다르다. |
+| 경로 | `POST /api/songs`, `GET /api/songs`, `GET /api/songs/{id}/audio` |
+| 업로드 요청 | `multipart/form-data`에 `file`, `title`, `artist` 전송. WAV, FLAC, MP3, OGG를 지원하며 요청 전체 최대 100 MiB |
+| 업로드 성공 | 현재는 `201 Created`, `{"song_id":"song-id","status":"UPLOADED"}`. 변환 작업 접수는 아직 구현하지 않아 목표 계약의 202와 작업 ID는 반환하지 않는다. |
+| 범위 | 원본 및 PostgreSQL 메타데이터 저장, 목록 조회와 READY 파일 재생을 제공한다. 변환 기능이 없어 새 업로드는 READY로 전환되지 않는다. 작업 상태 조회, 계정, 검색 및 집계는 아직 구현되지 않았다. |

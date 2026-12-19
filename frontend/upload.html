@@ -29,14 +29,18 @@
                             <p>Choose the source file for your track.</p>
                         </div>
                         <div class="audio-drop-area" id="drop-area">
-                            <p>Drop a WAV file here</p>
+                            <label for="title">Title</label>
+                            <input id="title" type="text" />
+                            <label for="artist">Artist</label>
+                            <input id="artist" type="text" />
+                            <p>Drop a WAV, FLAC, MP3 or OGG file here</p>
                             <label class="upload-link" for="audio-file"
                                 >Browse files</label
                             >
                             <input
                                 id="audio-file"
                                 type="file"
-                                accept=".wav,audio/wav" />
+                                accept=".wav,.flac,.mp3,.ogg" />
                         </div>
                         <p class="upload-guidance">
                             You can follow each step in the progress panel.

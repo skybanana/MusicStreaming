@@ -2,5 +2,47 @@
 agents.md
 frontend/node_modules
 backend/uploads/
+backend/.env
 frontend/dist/
 frontend/*.tsbuildinfo
+
+# Go binaries and test artifacts
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+*.coverprofile
+profile.cov
+coverage.html
+coverage.txt
+coverage.xml
+go.work
+go.work.sum
+
+# Node.js and TypeScript dependencies, build output, and caches
+node_modules/
+dist/
+*.tsbuildinfo
+.npm/
+.pnpm-store/
+.eslintcache
+.stylelintcache
+.cache/
+.parcel-cache/
+.vite/
+.nyc_output/
+coverage/
+*.lcov
+
+# Logs and runtime files
+logs/
+*.log
+*.pid
+*.pid.lock
+
+# Local environment configuration
+.env
+.env.*
