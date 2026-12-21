@@ -1,14 +1,19 @@
 package main
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
 	"io"
 	"log"
+	"math"
 	"net/http"
 	"os"
+	"os/exec"
 	"strconv"
+	"strings"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/stdlib"
@@ -61,6 +66,9 @@ func main() {
 	if _, err = tx.Exec(`ALTER TABLE songs ADD COLUMN IF NOT EXISTS original_sha256 text`); err != nil {
 		log.Fatal(err)
 	}
+	if _, err = tx.Exec(`ALTER TABLE songs ADD COLUMN IF NOT EXISTS duration_seconds double precision`); err != nil {
+		log.Fatal(err)
+	}
 	if _, err = tx.Exec(`ALTER TABLE songs ADD COLUMN IF NOT EXISTS is_duplicate boolean NOT NULL DEFAULT false`); err != nil {
 		log.Fatal(err)
 	}
@@ -110,6 +118,36 @@ func main() {
 	}
 	if err := tx.Commit(); err != nil {
 		log.Fatal(err)
+	}
+	// 기존 READY 곡은 보관된 변환 파일에서 재생 길이를 채운다.
+	rows, err = db.Query(`SELECT id, audio_path FROM songs WHERE status='READY' AND duration_seconds IS NULL AND audio_path IS NOT NULL`)
+	if err != nil {
+		log.Fatal(err)
+	}
+	var audioFiles []original
+	for rows.Next() {
+		var item original
+		if err := rows.Scan(&item.id, &item.path); err != nil {
+			log.Fatal(err)
+		}
+		audioFiles = append(audioFiles, item)
+	}
+	if err := rows.Err(); err != nil {
+		log.Fatal(err)
+	}
+	rows.Close()
+	for _, item := range audioFiles {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		output, probeErr := exec.CommandContext(ctx, "ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "default=noprint_wrappers=1:nokey=1", item.path).Output()
+		cancel()
+		duration, parseErr := strconv.ParseFloat(strings.TrimSpace(string(output)), 64)
+		if probeErr != nil || parseErr != nil || duration <= 0 || math.IsNaN(duration) || math.IsInf(duration, 0) {
+			log.Printf("기존 곡 %s의 재생 길이를 읽을 수 없습니다", item.id)
+			continue
+		}
+		if _, err := db.Exec(`UPDATE songs SET duration_seconds=$1 WHERE id=$2 AND duration_seconds IS NULL`, duration, item.id); err != nil {
+			log.Fatal(err)
+		}
 	}
 	if _, err := db.Exec(`CREATE TABLE IF NOT EXISTS upload_jobs (id text PRIMARY KEY, song_id text NOT NULL REFERENCES songs(id), status text NOT NULL, completed_stage text, error_message text, published boolean NOT NULL DEFAULT false)`); err != nil {
 		log.Fatal(err)

@@ -54,7 +54,7 @@
 
 | 항목 | 요청과 응답 |
 | --- | --- |
-| `GET /api/songs` | 성공 `200 OK`. 곡 목록을 배열로 반환: `[{"id":"song-id","title":"Test song","artist":"Test artist","status":"READY"}]`. 곡이 없으면 `[]`. 동일한 원본 파일은 READY 상태를 우선하고 생성 시각과 ID 순서로 한 곡만 표시한다. 처리 중인 곡도 상태와 함께 표시한다. |
+| `GET /api/songs` | 성공 `200 OK`. 곡 목록을 배열로 반환: `[{"id":"song-id","title":"Test song","artist":"Test artist","duration_seconds":247.5}]`. 길이는 초 단위다. READY 상태이면서 제목, 아티스트, 재생 파일 경로와 유효한 길이가 있는 곡만 반환하며 곡이 없으면 `[]`. 동일한 원본 파일은 조건을 만족하는 곡 중 생성 시각과 ID 순서로 한 곡만 표시한다. |
 | `GET /api/songs/search?q={검색어}` | 필수 쿼리 `q`로 제목 또는 아티스트를 검색. 성공 `200 OK`, 목록과 같은 형태의 배열. 결과가 없으면 `[]`, 빈 검색어는 `400`. 검색 인덱스의 비동기 반영으로 최신 변경이 즉시 보이지 않을 수 있다. |
 | `status` | `UPLOADED`, `PROCESSING`, `READY`, `FAILED` 중 하나. `READY`만 재생 가능. |
 

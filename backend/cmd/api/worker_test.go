@@ -28,7 +28,7 @@ func TestTranscodeJob(t *testing.T) {
 	db := stdlib.OpenDB(*config)
 	defer db.Close()
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec(`CREATE TEMP TABLE songs (id text PRIMARY KEY, status text, original_path text, audio_path text); CREATE TEMP TABLE upload_jobs (id text PRIMARY KEY, song_id text, status text, completed_stage text, error_message text)`)
+	_, err = db.Exec(`CREATE TEMP TABLE songs (id text PRIMARY KEY, status text, original_path text, audio_path text, duration_seconds double precision); CREATE TEMP TABLE upload_jobs (id text PRIMARY KEY, song_id text, status text, completed_stage text, error_message text)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -53,7 +53,7 @@ func TestTranscodeJob(t *testing.T) {
 	}
 	t.Cleanup(func() { _ = os.Chdir(previous) })
 	t.Setenv("PATH", dir+string(os.PathListSeparator)+os.Getenv("PATH"))
-	_, err = db.Exec(`INSERT INTO songs VALUES ('ok','UPLOADED','source',NULL), ('bad','UPLOADED','missing',NULL); INSERT INTO upload_jobs VALUES ('ok','ok','UPLOADED','ORIGINAL_SAVED',NULL), ('bad','bad','UPLOADED','ORIGINAL_SAVED',NULL)`)
+	_, err = db.Exec(`INSERT INTO songs VALUES ('ok','UPLOADED','source',NULL,NULL), ('bad','UPLOADED','missing',NULL,NULL); INSERT INTO upload_jobs VALUES ('ok','ok','UPLOADED','ORIGINAL_SAVED',NULL), ('bad','bad','UPLOADED','ORIGINAL_SAVED',NULL)`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,6 +68,10 @@ func TestTranscodeJob(t *testing.T) {
 		if songStatus != tc.expected || jobStatus != tc.expected {
 			t.Fatalf("%s: song=%s job=%s", tc.id, songStatus, jobStatus)
 		}
+	}
+	var duration float64
+	if err := db.QueryRow(`SELECT duration_seconds FROM songs WHERE id='ok'`).Scan(&duration); err != nil || duration != 2 {
+		t.Fatalf("재생 길이: %v, %v", duration, err)
 	}
 	if _, err := os.Stat(filepath.Join(dir, "uploads", "audio-ok.m4a")); err != nil {
 		t.Fatal(err)
