@@ -834,6 +834,17 @@ body {
     width: 99px;
     accent-color: white;
 }
+.player-sound button {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.player-sound button[aria-pressed='true'] {
+    opacity: 0.5;
+}
 .player audio {
     display: none;
 }

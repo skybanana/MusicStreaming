@@ -15,6 +15,7 @@ const title = document.querySelector<HTMLElement>('#player-title')!
 const artist = document.querySelector<HTMLElement>('#player-artist')!
 const progress = document.querySelector<HTMLInputElement>('#player-progress')!
 const volume = document.querySelector<HTMLInputElement>('#player-volume')!
+const mute = document.querySelector<HTMLButtonElement>('#player-mute')!
 const time = document.querySelector<HTMLElement>('#player-time')!
 const toggle = document.querySelector<HTMLButtonElement>('#player-toggle')!
 const shuffle = document.querySelector<HTMLButtonElement>('#player-shuffle')!
@@ -23,6 +24,9 @@ let hls: HlsType | undefined
 let readySongs: Song[] = []
 let selectedSongId = ''
 let displayedSongs = ''
+const savedVolume = localStorage.getItem('player-volume')
+if (savedVolume !== null) volume.value = savedVolume
+player.volume = Number(volume.value)
 player.addEventListener('error', () => {
     playbackStatus.textContent = '음원을 재생할 수 없습니다.'
 })
@@ -104,6 +108,15 @@ progress.addEventListener('input', () => {
 })
 volume.addEventListener('input', () => {
     player.volume = Number(volume.value)
+    localStorage.setItem('player-volume', volume.value)
+    player.muted = false
+    mute.setAttribute('aria-pressed', 'false')
+    mute.setAttribute('aria-label', '음소거')
+})
+mute.addEventListener('click', () => {
+    player.muted = !player.muted
+    mute.setAttribute('aria-pressed', String(player.muted))
+    mute.setAttribute('aria-label', player.muted ? '음소거 해제' : '음소거')
 })
 document
     .querySelector<HTMLButtonElement>('#player-previous')!

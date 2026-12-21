@@ -108,8 +108,14 @@
                     </button>
                 </div>
                 <div class="player-sound">
-                    <span id="player-time">0:00 / 0:00</span
-                    ><img src="assets/player-volume.svg" alt="" /><input
+                    <span id="player-time">0:00 / 0:00</span>
+                    <button
+                        id="player-mute"
+                        type="button"
+                        aria-label="음소거"
+                        aria-pressed="false">
+                        <img src="assets/player-volume.svg" alt="" /></button
+                    ><input
                         id="player-volume"
                         type="range"
                         min="0"

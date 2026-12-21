@@ -8,7 +8,7 @@ beforeEach(() => {
         <div class="song-list"></div>
         <footer class="player" hidden><span id="playback-status"></span>
         <span id="player-title"></span><span id="player-artist"></span>
-        <input id="player-progress"><input id="player-volume"><span id="player-time"></span>
+        <input id="player-progress"><input id="player-volume" type="range" min="0" max="1" step="0.01" value="1"><button id="player-mute"></button><span id="player-time"></span>
         <button id="player-toggle"></button><button id="player-shuffle"></button>
         <button id="player-repeat"></button><button id="player-previous"></button><button id="player-next"></button></footer>
         <audio id="audio-player"></audio>
@@ -26,9 +26,36 @@ afterEach(() => {
     vi.restoreAllMocks()
     vi.unstubAllGlobals()
     vi.resetModules()
+    localStorage.clear()
 })
 
 describe('음악 목록', () => {
+    it('저장된 음량을 복원하고 음소거와 음량 변경을 적용한다', async () => {
+        localStorage.setItem('player-volume', '0.4')
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({ ok: true, json: async () => [] })
+        )
+        await import('../src/songs')
+        const audio = document.querySelector('audio')!
+        const volume =
+            document.querySelector<HTMLInputElement>('#player-volume')!
+        const mute = document.querySelector<HTMLButtonElement>('#player-mute')!
+        expect(audio.volume).toBe(0.4)
+        expect(volume.value).toBe('0.4')
+        mute.click()
+        expect(audio.muted).toBe(true)
+        expect(mute.getAttribute('aria-pressed')).toBe('true')
+        mute.click()
+        expect(audio.muted).toBe(false)
+        expect(audio.volume).toBe(0.4)
+        mute.click()
+        volume.value = '0.7'
+        volume.dispatchEvent(new Event('input'))
+        expect(audio.muted).toBe(false)
+        expect(audio.volume).toBe(0.7)
+        expect(localStorage.getItem('player-volume')).toBe('0.7')
+    })
     it('DB 목록의 제목, 아티스트와 상태를 표시하고 준비된 곡을 재생한다', async () => {
         vi.stubGlobal(
             'fetch',
