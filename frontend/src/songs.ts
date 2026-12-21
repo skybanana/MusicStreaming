@@ -24,6 +24,9 @@ let hls: HlsType | undefined
 let readySongs: Song[] = []
 let selectedSongId = ''
 let displayedSongs = ''
+let pageCount = 1
+let hasMore = true
+let loadingSongs = false
 let segmentStarts: Promise<number[]> = Promise.resolve([])
 const savedVolume = localStorage.getItem('player-volume')
 if (savedVolume !== null) volume.value = savedVolume
@@ -197,12 +200,21 @@ repeat.addEventListener('click', () => {
 player.addEventListener('ended', () => moveSong(1))
 
 // 저장된 곡 목록을 표시하고 선택한 곡을 재생한다.
-async function showSongs(): Promise<void> {
+async function showSongs(loadMore = false): Promise<void> {
     const container = document.querySelector<HTMLElement>('.song-list')!
+    if (loadingSongs) return
+    loadingSongs = true
     try {
-        const response = await fetch('/api/songs')
+        const response = await fetch(
+            loadMore ? `/api/songs?offset=${pageCount * 10}` : '/api/songs'
+        )
         if (!response.ok) throw new Error('Unable to load songs')
-        const songs: Song[] = await response.json()
+        const batch: Song[] = await response.json()
+        if (loadMore) pageCount++
+        if (loadMore || pageCount === 1) hasMore = batch.length === 10
+        const songs = loadMore
+            ? [...readySongs, ...batch]
+            : [...batch, ...readySongs.slice(10)]
         readySongs = songs
         const serializedSongs = JSON.stringify(songs)
         if (serializedSongs === displayedSongs) return
@@ -247,8 +259,22 @@ async function showSongs(): Promise<void> {
     } catch {
         displayedSongs = ''
         container.textContent = '곡 목록을 불러올 수 없습니다.'
+    } finally {
+        loadingSongs = false
     }
 }
+
+const mainContent = document.querySelector<HTMLElement>('.main-content')!
+mainContent.addEventListener('scroll', () => {
+    if (
+        hasMore &&
+        !loadingSongs &&
+        mainContent.scrollTop + mainContent.clientHeight >=
+            mainContent.scrollHeight - 1
+    ) {
+        void showSongs(true)
+    }
+})
 
 void showSongs()
 setInterval(() => void showSongs(), 3000)
