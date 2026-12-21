@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"os"
 	"os/exec"
@@ -181,6 +182,7 @@ func transcodeJob(db *sql.DB, id string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
 	defer cancel()
 	err = exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-y", "-i", source, "-vn", "-c:a", "aac", "-movflags", "+faststart", temp).Run()
+	var duration float64
 	if err == nil {
 		var output []byte
 		output, err = exec.CommandContext(ctx, "ffprobe", "-v", "error", "-select_streams", "a:0", "-show_entries", "stream=codec_name:format=duration", "-of", "json", temp).Output()
@@ -195,8 +197,9 @@ func transcodeJob(db *sql.DB, id string) error {
 		if err == nil {
 			err = json.Unmarshal(output, &probe)
 		}
-		duration, durationErr := strconv.ParseFloat(probe.Format.Duration, 64)
-		if err == nil && (len(probe.Streams) == 0 || probe.Streams[0].Codec != "aac" || durationErr != nil || duration <= 0) {
+		var durationErr error
+		duration, durationErr = strconv.ParseFloat(probe.Format.Duration, 64)
+		if err == nil && (len(probe.Streams) == 0 || probe.Streams[0].Codec != "aac" || durationErr != nil || duration <= 0 || math.IsNaN(duration) || math.IsInf(duration, 0)) {
 			err = fmt.Errorf("변환 결과 검증 실패")
 		}
 	}
@@ -220,7 +223,7 @@ func transcodeJob(db *sql.DB, id string) error {
 			return dbErr
 		}
 	} else {
-		if _, dbErr = tx.Exec(`UPDATE songs SET status='READY', audio_path=$2 WHERE id=(SELECT song_id FROM upload_jobs WHERE id=$1)`, id, final); dbErr != nil {
+		if _, dbErr = tx.Exec(`UPDATE songs SET status='READY', audio_path=$2, duration_seconds=$3 WHERE id=(SELECT song_id FROM upload_jobs WHERE id=$1)`, id, final, duration); dbErr != nil {
 			return dbErr
 		}
 		if _, dbErr = tx.Exec(`UPDATE upload_jobs SET status='READY', completed_stage='REGISTERED', error_message=NULL WHERE id=$1`, id); dbErr != nil {

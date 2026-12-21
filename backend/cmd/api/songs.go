@@ -11,10 +11,10 @@ import (
 )
 
 type song struct {
-	ID     string `json:"id"`
-	Title  string `json:"title"`
-	Artist string `json:"artist"`
-	Status string `json:"status"`
+	ID              string  `json:"id"`
+	Title           string  `json:"title"`
+	Artist          string  `json:"artist"`
+	DurationSeconds float64 `json:"duration_seconds"`
 }
 
 // songHLS는 준비된 곡의 HLS 재생목록과 세그먼트를 반환한다.
@@ -58,9 +58,9 @@ func songHLS(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	http.ServeContent(w, r, name, info.ModTime(), file)
 }
 
-// listSongs는 저장된 곡과 처리 상태를 반환한다.
+// listSongs는 메타데이터가 완성된 재생 가능한 곡을 반환한다.
 func listSongs(db *sql.DB, w http.ResponseWriter, r *http.Request) {
-	rows, err := db.QueryContext(r.Context(), "SELECT id, title, artist, status FROM (SELECT id, title, artist, status, created_at, row_number() OVER (PARTITION BY original_sha256 ORDER BY (status = 'READY') DESC, created_at, id) AS position FROM songs) ranked WHERE position = 1 ORDER BY created_at, id")
+	rows, err := db.QueryContext(r.Context(), "SELECT id, title, artist, duration_seconds FROM (SELECT id, title, artist, duration_seconds, created_at, row_number() OVER (PARTITION BY original_sha256 ORDER BY created_at, id) AS position FROM songs WHERE status = 'READY' AND btrim(title) <> '' AND btrim(artist) <> '' AND duration_seconds > 0 AND duration_seconds < 'Infinity'::float8 AND audio_path IS NOT NULL AND btrim(audio_path) <> '') ranked WHERE position = 1 ORDER BY created_at, id")
 	if err != nil {
 		http.Error(w, `{"error":{"code":"INTERNAL","message":"곡을 조회할 수 없습니다."}}`, 500)
 		return
@@ -69,7 +69,7 @@ func listSongs(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 	songs := []song{}
 	for rows.Next() {
 		var s song
-		if err := rows.Scan(&s.ID, &s.Title, &s.Artist, &s.Status); err != nil {
+		if err := rows.Scan(&s.ID, &s.Title, &s.Artist, &s.DurationSeconds); err != nil {
 			http.Error(w, `{"error":{"code":"INTERNAL","message":"곡을 조회할 수 없습니다."}}`, 500)
 			return
 		}

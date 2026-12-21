@@ -170,7 +170,7 @@ body {
 
 .song-row:not(:disabled):hover,
 .song-row:focus-visible {
-    background: linear-gradient(90deg, transparent, #ffffff1f 35%, transparent);
+    background: #282828;
 }
 
 .song-row:focus-visible {
@@ -186,15 +186,35 @@ body {
     background: linear-gradient(90deg, transparent, #ffffff1f 35%, transparent);
 }
 
-.song-row:not(:disabled):hover .song-title {
-    color: #1db954;
-}
-
 .song-cover {
+    position: relative;
     flex: 0 0 54px;
     height: 54px;
     border-radius: 12px;
     background: #e8e8e8;
+}
+
+.is-selected .song-cover {
+    background: #747474;
+}
+
+.is-selected .song-cover::after {
+    position: absolute;
+    inset: 0;
+    background: url('assets/track-play.svg') center no-repeat;
+    content: '';
+}
+
+.is-selected:hover .song-cover::after {
+    background-image: url('assets/track-play-hover.svg');
+}
+
+.is-playing .song-cover::after {
+    background-image: url('assets/track-pause.svg');
+}
+
+.is-playing:hover .song-cover::after {
+    background-image: url('assets/track-pause-hover.svg');
 }
 
 .song-details {
@@ -203,6 +223,34 @@ body {
     flex-direction: column;
     min-width: 0;
     gap: 2px;
+}
+
+.song-record {
+    display: flex;
+    flex: 0 0 464px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+}
+
+.song-record img {
+    display: block;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+}
+
+.song-metric {
+    display: flex;
+    width: 156px;
+    align-items: center;
+    gap: 12px;
+    font-size: 16px;
+    font-weight: 700;
+}
+
+.song-duration {
+    width: 92px;
 }
 
 .song-title {
@@ -216,15 +264,24 @@ body {
     color: #1db954;
 }
 
-.song-artist,
-.song-status {
+.song-artist {
     color: #a5a5a5;
     font-size: 14px;
     line-height: 20px;
 }
 
-.song-status {
-    padding-right: 16px;
+@media (max-width: 760px) {
+    .song-record {
+        flex: 0 0 auto;
+    }
+
+    .song-record > :not(.song-duration) {
+        display: none;
+    }
+
+    .song-duration {
+        width: auto;
+    }
 }
 
 .player {
@@ -316,11 +373,6 @@ body {
         flex-basis: 40px;
         height: 40px;
         border-radius: 8px;
-    }
-
-    .song-status {
-        padding-right: 0;
-        font-size: 12px;
     }
 
     .player-content {

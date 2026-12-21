@@ -6,7 +6,7 @@ interface Song {
     id: string
     title: string
     artist: string
-    status: string
+    duration_seconds: number
 }
 
 const player = document.querySelector<HTMLAudioElement>('#audio-player')!
@@ -24,6 +24,7 @@ let hls: HlsType | undefined
 let readySongs: Song[] = []
 let selectedSongId = ''
 let displayedSongs = ''
+let segmentStarts: Promise<number[]> = Promise.resolve([])
 const savedVolume = localStorage.getItem('player-volume')
 if (savedVolume !== null) volume.value = savedVolume
 player.volume = Number(volume.value)
@@ -33,9 +34,18 @@ player.addEventListener('error', () => {
 
 // 선택한 곡의 HLS 스트림을 연결하고 재생한다.
 function playSong(song: Song): void {
+    if (selectedSongId === song.id) {
+        if (player.paused)
+            void player.play().catch(() => {
+                playbackStatus.textContent = '음원을 재생할 수 없습니다.'
+            })
+        else player.pause()
+        return
+    }
     selectedSongId = song.id
     document.querySelectorAll<HTMLElement>('.song-row').forEach((row) => {
         row.classList.toggle('is-selected', row.dataset.songId === song.id)
+        row.classList.remove('is-playing')
     })
     title.textContent = song.title
     artist.textContent = song.artist
@@ -44,6 +54,23 @@ function playSong(song: Song): void {
     hls?.destroy()
     hls = undefined
     const source = `/api/songs/${encodeURIComponent(song.id)}/hls/index.m3u8`
+    segmentStarts = fetch(source)
+        .then((response) => {
+            if (!response.ok) throw new Error('Unable to load playlist')
+            return response.text()
+        })
+        .then((playlist) => {
+            const starts: number[] = []
+            let elapsed = 0
+            for (const line of playlist.split(/\r?\n/)) {
+                if (line.startsWith('#EXTINF:')) {
+                    starts.push(elapsed)
+                    elapsed += Number.parseFloat(line.slice(8))
+                }
+            }
+            return starts
+        })
+        .catch(() => [])
     if (player.canPlayType('application/vnd.apple.mpegurl')) {
         player.src = source
     } else if (Hls.isSupported()) {
@@ -73,9 +100,19 @@ function formatTime(seconds: number): string {
 // 목록의 이전 또는 다음 준비된 곡을 재생한다.
 function moveSong(direction: number): void {
     const index = readySongs.findIndex((song) => song.id === selectedSongId)
+    if (readySongs.length === 1) {
+        player.currentTime = 0
+        void player.play().catch(() => {
+            playbackStatus.textContent = '음원을 재생할 수 없습니다.'
+        })
+        return
+    }
     const next =
         shuffle.getAttribute('aria-pressed') === 'true'
-            ? Math.floor(Math.random() * readySongs.length)
+            ? (index +
+                  1 +
+                  Math.floor(Math.random() * (readySongs.length - 1))) %
+              readySongs.length
             : (index + direction + readySongs.length) % readySongs.length
     const song = readySongs[next]
     if (song) playSong(song)
@@ -91,10 +128,14 @@ toggle.addEventListener('click', () => {
 player.addEventListener('play', () => {
     toggle.classList.remove('is-paused')
     toggle.setAttribute('aria-label', '일시정지')
+    document.querySelector('.song-row.is-selected')?.classList.add('is-playing')
 })
 player.addEventListener('pause', () => {
     toggle.classList.add('is-paused')
     toggle.setAttribute('aria-label', '재생')
+    document
+        .querySelector('.song-row.is-playing')
+        ?.classList.remove('is-playing')
 })
 player.addEventListener('timeupdate', () => {
     progress.value = String(
@@ -120,10 +161,29 @@ mute.addEventListener('click', () => {
 })
 document
     .querySelector<HTMLButtonElement>('#player-previous')!
-    .addEventListener('click', () => moveSong(-1))
+    .addEventListener('click', async () => {
+        if (readySongs.length === 1) {
+            player.currentTime = 0
+            return
+        }
+        const songId = selectedSongId
+        const starts = await segmentStarts
+        if (songId !== selectedSongId || starts.length === 0) return
+        if (starts.length > 1 && player.currentTime >= starts[1]!)
+            player.currentTime = 0
+        else moveSong(-1)
+    })
 document
     .querySelector<HTMLButtonElement>('#player-next')!
-    .addEventListener('click', () => moveSong(1))
+    .addEventListener('click', async () => {
+        const songId = selectedSongId
+        const starts = await segmentStarts
+        if (songId !== selectedSongId || starts.length === 0) return
+        const next = starts.find((start) => start > player.currentTime)
+        if (next !== undefined) player.currentTime = next
+        else if (readySongs.length === 1) player.currentTime = 0
+        else moveSong(1)
+    })
 shuffle.addEventListener('click', () => {
     shuffle.setAttribute(
         'aria-pressed',
@@ -136,14 +196,14 @@ repeat.addEventListener('click', () => {
 })
 player.addEventListener('ended', () => moveSong(1))
 
-// 저장된 곡 목록을 표시하고 준비된 곡을 재생한다.
+// 저장된 곡 목록을 표시하고 선택한 곡을 재생한다.
 async function showSongs(): Promise<void> {
     const container = document.querySelector<HTMLElement>('.song-list')!
     try {
         const response = await fetch('/api/songs')
         if (!response.ok) throw new Error('Unable to load songs')
         const songs: Song[] = await response.json()
-        readySongs = songs.filter((song) => song.status === 'READY')
+        readySongs = songs
         const serializedSongs = JSON.stringify(songs)
         if (serializedSongs === displayedSongs) return
         displayedSongs = serializedSongs
@@ -154,7 +214,10 @@ async function showSongs(): Promise<void> {
             button.className = 'song-row'
             button.dataset.songId = song.id
             button.classList.toggle('is-selected', song.id === selectedSongId)
-            button.disabled = song.status !== 'READY'
+            button.classList.toggle(
+                'is-playing',
+                song.id === selectedSongId && !player.paused
+            )
             const cover = document.createElement('span')
             cover.className = 'song-cover'
             cover.setAttribute('aria-hidden', 'true')
@@ -167,11 +230,18 @@ async function showSongs(): Promise<void> {
             artist.className = 'song-artist'
             artist.textContent = song.artist
             details.append(title, artist)
-            const songStatus = document.createElement('span')
-            songStatus.className = 'song-status'
-            songStatus.textContent = song.status
+            const record = document.createElement('span')
+            record.className = 'song-record'
+            record.innerHTML = `
+                <span class="song-metric" aria-hidden="true"><img src="assets/track-headphone.svg" alt=""><span>—</span></span>
+                <span class="song-metric song-duration"><img src="assets/track-clock.svg" alt=""><span>—</span></span>
+                <img src="assets/track-heart.svg" alt="">
+                <img src="assets/track-more.svg" alt="">
+            `
+            record.querySelector('.song-duration span')!.textContent =
+                formatTime(song.duration_seconds)
             button.addEventListener('click', () => playSong(song))
-            button.append(cover, details, songStatus)
+            button.append(cover, details, record)
             container.append(button)
         }
     } catch {

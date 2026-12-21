@@ -56,7 +56,7 @@ describe('음악 목록', () => {
         expect(audio.volume).toBe(0.7)
         expect(localStorage.getItem('player-volume')).toBe('0.7')
     })
-    it('DB 목록의 제목, 아티스트와 상태를 표시하고 준비된 곡을 재생한다', async () => {
+    it('곡의 제목, 아티스트와 길이를 표시하고 재생을 전환한다', async () => {
         vi.stubGlobal(
             'fetch',
             vi.fn().mockResolvedValue({
@@ -66,13 +66,7 @@ describe('음악 목록', () => {
                         id: 'ready',
                         title: '첫 곡',
                         artist: '음악가',
-                        status: 'READY',
-                    },
-                    {
-                        id: 'pending',
-                        title: '변환 중',
-                        artist: '음악가',
-                        status: 'PROCESSING',
+                        duration_seconds: 247.5,
                     },
                 ],
             })
@@ -81,17 +75,29 @@ describe('음악 목록', () => {
         await vi.advanceTimersByTimeAsync(0)
 
         const rows = document.querySelectorAll<HTMLButtonElement>('.song-row')
-        expect(rows).toHaveLength(2)
+        expect(rows).toHaveLength(1)
         expect(rows[0]?.textContent).toContain('첫 곡')
         expect(rows[0]?.textContent).toContain('음악가')
-        expect(rows[1]?.disabled).toBe(true)
-        expect(rows[1]?.textContent).toContain('PROCESSING')
+        expect(rows[0]?.textContent).toContain('4:07')
+        expect(rows[0]?.querySelector('.song-status')).toBeNull()
         rows[0]?.click()
         expect(HTMLMediaElement.prototype.play).toHaveBeenCalledOnce()
         expect(document.querySelector('audio')?.getAttribute('src')).toBe(
             '/api/songs/ready/hls/index.m3u8'
         )
         expect(rows[0]?.classList.contains('is-selected')).toBe(true)
+
+        const audio = document.querySelector('audio')!
+        const paused = vi.spyOn(audio, 'paused', 'get').mockReturnValue(false)
+        const pause = vi.spyOn(audio, 'pause').mockImplementation(() => {})
+        rows[0]?.click()
+        expect(pause).toHaveBeenCalledOnce()
+        paused.mockReturnValue(true)
+        rows[0]?.click()
+        expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2)
+        expect(audio.getAttribute('src')).toBe(
+            '/api/songs/ready/hls/index.m3u8'
+        )
 
         rows[0]?.focus()
         await vi.advanceTimersByTimeAsync(3000)
@@ -123,7 +129,7 @@ describe('음악 목록', () => {
                         id: 'ready',
                         title: '곡',
                         artist: '가수',
-                        status: 'READY',
+                        duration_seconds: 90,
                     },
                 ],
             })
@@ -137,6 +143,102 @@ describe('음악 목록', () => {
         expect(attachMedia).toHaveBeenCalledWith(
             document.querySelector('audio')
         )
+    })
+
+    it('세그먼트 경계로 이동하고 첫 세그먼트와 마지막 세그먼트에서 곡을 전환한다', async () => {
+        const songs = [
+            { id: 'one', title: '첫 곡', artist: '가수', duration_seconds: 15 },
+            {
+                id: 'two',
+                title: '두 번째',
+                artist: '가수',
+                duration_seconds: 15,
+            },
+        ]
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string) =>
+                url === '/api/songs'
+                    ? { ok: true, json: async () => songs }
+                    : {
+                          ok: true,
+                          text: async () =>
+                              '#EXTM3U\n#EXTINF:5.5,\nsegment0.ts\n#EXTINF:7.25,\nsegment1.ts\n#EXTINF:2.25,\nsegment2.ts\n',
+                      }
+            )
+        )
+        await import('../src/songs')
+        await vi.advanceTimersByTimeAsync(0)
+        const rows = document.querySelectorAll<HTMLButtonElement>('.song-row')
+        const audio = document.querySelector('audio')!
+        const next = document.querySelector<HTMLButtonElement>('#player-next')!
+        const previous =
+            document.querySelector<HTMLButtonElement>('#player-previous')!
+        rows[0]!.click()
+        await vi.advanceTimersByTimeAsync(0)
+        audio.currentTime = 2
+        next.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.currentTime).toBe(5.5)
+        next.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.currentTime).toBe(12.75)
+        previous.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.currentTime).toBe(0)
+        previous.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.getAttribute('src')).toContain('/two/')
+        audio.currentTime = 13
+        next.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.getAttribute('src')).toContain('/one/')
+    })
+
+    it('곡이 하나일 때 다음 세그먼트로 이동하고 마지막에는 처음으로 돌아간다', async () => {
+        vi.stubGlobal(
+            'fetch',
+            vi.fn(async (url: string) =>
+                url === '/api/songs'
+                    ? {
+                          ok: true,
+                          json: async () => [
+                              {
+                                  id: 'one',
+                                  title: '곡',
+                                  artist: '가수',
+                                  duration_seconds: 15,
+                              },
+                          ],
+                      }
+                    : {
+                          ok: true,
+                          text: async () =>
+                              '#EXTINF:5.5,\nsegment0.ts\n#EXTINF:7.25,\nsegment1.ts\n#EXTINF:2.25,\nsegment2.ts',
+                      }
+            )
+        )
+        await import('../src/songs')
+        await vi.advanceTimersByTimeAsync(0)
+        document.querySelector<HTMLButtonElement>('.song-row')!.click()
+        const audio = document.querySelector('audio')!
+        const pause = vi.spyOn(audio, 'pause').mockImplementation(() => {})
+        const next = document.getElementById('player-next')!
+        audio.currentTime = 2
+        next.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.currentTime).toBe(5.5)
+        next.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.currentTime).toBe(12.75)
+        next.click()
+        await vi.advanceTimersByTimeAsync(0)
+        expect(audio.currentTime).toBe(0)
+        audio.currentTime = 10
+        document.getElementById('player-previous')!.click()
+        expect(audio.currentTime).toBe(0)
+        expect(pause).not.toHaveBeenCalled()
+        expect(HTMLMediaElement.prototype.play).toHaveBeenCalledOnce()
     })
 
     it('빈 목록과 조회 실패를 구분해 표시한다', async () => {
