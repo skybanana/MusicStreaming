@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>MusicStreaming Manager</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main>
+      <header>
+        <p class="eyebrow">MUSICSTREAMING / MANAGER</p>
+        <h1>음원 대량 업로드</h1>
+        <p>폴더를 선택해 음원을 한 번에 등록하세요.</p>
+      </header>
+      <section class="panel">
+        <div class="controls">
+          <div>
+            <h2>음원 폴더</h2>
+            <p>하위 폴더를 포함해 WAV, FLAC, MP3, OGG 파일을 찾습니다.</p>
+          </div>
+          <label class="choose"
+            >폴더 선택<input id="folder" type="file" webkitdirectory multiple
+          /></label>
+        </div>
+        <p class="hint">
+          파일에 제목이나 아티스트 태그가 없다면 업로드 후 해당 항목을 입력해
+          다시 시도하세요.
+        </p>
+      </section>
+      <section class="panel">
+        <div class="controls">
+          <div>
+            <h2>업로드 목록</h2>
+            <p id="summary" role="status" aria-live="polite">
+              선택된 파일이 없습니다.
+            </p>
+          </div>
+          <button id="upload" disabled>업로드 시작</button>
+        </div>
+        <div id="list" class="list"></div>
+      </section>
+      <p class="note">
+        접수 완료는 서버가 업로드를 받았다는 뜻이며, 음원 변환 완료를 의미하지
+        않습니다.
+      </p>
+    </main>
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

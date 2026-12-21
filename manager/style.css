@@ -1,0 +1,116 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color: #22283a;
+  background: #f4f5f9;
+}
+body {
+  margin: 0;
+}
+main {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 60px 24px;
+}
+header {
+  margin-bottom: 36px;
+}
+h1 {
+  font-size: 36px;
+  margin: 10px 0;
+}
+h2 {
+  font-size: 18px;
+  margin: 0 0 8px;
+}
+p {
+  color: #687087;
+  margin: 0;
+  line-height: 1.6;
+}
+.eyebrow {
+  color: #6654d9;
+  font-size: 12px;
+  letter-spacing: 0.15em;
+  font-weight: 700;
+}
+.panel {
+  background: white;
+  border: 1px solid #e5e7ef;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 16px;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.choose,
+button {
+  display: inline-block;
+  background: #6654d9;
+  color: white;
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.choose input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.hint,
+.note {
+  font-size: 13px;
+  margin-top: 18px;
+}
+.list {
+  margin-top: 20px;
+}
+.row {
+  border-top: 1px solid #eceef4;
+  padding: 16px 0;
+}
+.row-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 16px;
+  overflow-wrap: anywhere;
+}
+.status {
+  color: #6654d9;
+  font-size: 13px;
+}
+.fields {
+  display: flex;
+  gap: 10px;
+  margin-top: 10px;
+}
+.fields input {
+  box-sizing: border-box;
+  width: 50%;
+  border: 1px solid #d9dce8;
+  border-radius: 7px;
+  padding: 9px;
+  font: inherit;
+}
+@media (max-width: 600px) {
+  .controls,
+  .fields {
+    align-items: stretch;
+    flex-direction: column;
+  }
+  .fields input {
+    width: 100%;
+  }
+}
