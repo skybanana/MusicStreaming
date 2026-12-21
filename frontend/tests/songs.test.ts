@@ -6,10 +6,17 @@ beforeEach(() => {
     vi.useFakeTimers()
     document.body.innerHTML = `
         <div class="song-list"></div>
-        <span id="playback-status"></span>
+        <footer class="player" hidden><span id="playback-status"></span>
+        <span id="player-title"></span><span id="player-artist"></span>
+        <input id="player-progress"><input id="player-volume"><span id="player-time"></span>
+        <button id="player-toggle"></button><button id="player-shuffle"></button>
+        <button id="player-repeat"></button><button id="player-previous"></button><button id="player-next"></button></footer>
         <audio id="audio-player"></audio>
     `
     vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue(undefined)
+    vi.spyOn(HTMLMediaElement.prototype, 'canPlayType').mockReturnValue(
+        'probably'
+    )
 })
 
 // 테스트가 만든 타이머와 전역 모의 객체를 정리한다.
@@ -55,13 +62,54 @@ describe('음악 목록', () => {
         rows[0]?.click()
         expect(HTMLMediaElement.prototype.play).toHaveBeenCalledOnce()
         expect(document.querySelector('audio')?.getAttribute('src')).toBe(
-            '/api/songs/ready/audio'
+            '/api/songs/ready/hls/index.m3u8'
         )
         expect(rows[0]?.classList.contains('is-selected')).toBe(true)
 
         rows[0]?.focus()
         await vi.advanceTimersByTimeAsync(3000)
         expect(document.activeElement).toBe(rows[0])
+    })
+
+    it('기본 HLS가 없는 브라우저에서 hls.js로 재생목록을 연결한다', async () => {
+        const loadSource = vi.fn()
+        const attachMedia = vi.fn()
+        class MockHls {
+            static Events = { ERROR: 'error' }
+            static isSupported(): boolean {
+                return true
+            }
+            on(): void {
+                /* 이벤트 등록 */
+            }
+            loadSource = loadSource
+            attachMedia = attachMedia
+        }
+        vi.stubGlobal('Hls', MockHls)
+        vi.mocked(HTMLMediaElement.prototype.canPlayType).mockReturnValue('')
+        vi.stubGlobal(
+            'fetch',
+            vi.fn().mockResolvedValue({
+                ok: true,
+                json: async () => [
+                    {
+                        id: 'ready',
+                        title: '곡',
+                        artist: '가수',
+                        status: 'READY',
+                    },
+                ],
+            })
+        )
+        await import('../src/songs')
+        await vi.advanceTimersByTimeAsync(0)
+        document.querySelector<HTMLButtonElement>('.song-row')?.click()
+        expect(loadSource).toHaveBeenCalledWith(
+            '/api/songs/ready/hls/index.m3u8'
+        )
+        expect(attachMedia).toHaveBeenCalledWith(
+            document.querySelector('audio')
+        )
     })
 
     it('빈 목록과 조회 실패를 구분해 표시한다', async () => {

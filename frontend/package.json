@@ -6,7 +6,7 @@
     "scripts": {
         "test": "vitest run",
         "start": "tsc && node ./dist/index.js",
-        "build": "tsc --build",
+        "build": "tsc --build && node build.mjs",
         "clean": "tsc --build --clean",
         "lint": "eslint .",
         "lint:fix": "eslint . --fix",
@@ -27,5 +27,8 @@
         "typescript": "^6.0.3",
         "typescript-eslint": "^8.75.0",
         "vitest": "^5.1.2"
+    },
+    "dependencies": {
+        "hls.js": "^1.7.5"
     }
 }

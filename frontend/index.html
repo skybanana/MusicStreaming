@@ -51,18 +51,74 @@
             </div>
         </main>
         <footer class="player" aria-label="음악 재생 영역" hidden>
-            <div class="player-progress" aria-hidden="true"></div>
+            <input
+                id="player-progress"
+                class="player-progress"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                aria-label="재생 위치" />
             <div class="player-content">
                 <div class="player-track">
                     <span class="player-cover" aria-hidden="true"></span>
-                    <span id="playback-status" role="status"
-                        >재생할 곡을 선택하세요</span
-                    >
+                    <div class="player-details">
+                        <strong id="player-title"></strong
+                        ><span id="player-artist"></span
+                        ><span id="playback-status" role="status"></span>
+                    </div>
+                    <img
+                        class="player-heart"
+                        src="assets/player-heart.svg"
+                        alt=""
+                        aria-hidden="true" />
                 </div>
-                <audio
-                    id="audio-player"
-                    controls
-                    aria-label="음악 재생 컨트롤"></audio>
+                <div class="player-controls">
+                    <button
+                        id="player-shuffle"
+                        type="button"
+                        aria-label="무작위 재생"
+                        aria-pressed="false">
+                        <img src="assets/player-shuffle.svg" alt="" />
+                    </button>
+                    <button
+                        id="player-previous"
+                        type="button"
+                        aria-label="이전 곡">
+                        <img src="assets/player-previous.svg" alt="" />
+                    </button>
+                    <button
+                        id="player-toggle"
+                        class="player-toggle"
+                        type="button"
+                        aria-label="일시정지">
+                        <img
+                            src="assets/player-pause.svg"
+                            alt="" /><span></span>
+                    </button>
+                    <button id="player-next" type="button" aria-label="다음 곡">
+                        <img src="assets/player-next.svg" alt="" />
+                    </button>
+                    <button
+                        id="player-repeat"
+                        type="button"
+                        aria-label="한 곡 반복"
+                        aria-pressed="false">
+                        <img src="assets/player-repeat.svg" alt="" />
+                    </button>
+                </div>
+                <div class="player-sound">
+                    <span id="player-time">0:00 / 0:00</span
+                    ><img src="assets/player-volume.svg" alt="" /><input
+                        id="player-volume"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="1"
+                        aria-label="음량" />
+                </div>
+                <audio id="audio-player" aria-label="음악 재생"></audio>
             </div>
         </footer>
         <script type="module" src="dist/songs.js"></script>

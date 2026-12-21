@@ -737,3 +737,134 @@ body {
         flex-basis: auto;
     }
 }
+.player-progress {
+    display: block;
+    width: 100%;
+    height: 4px;
+    margin: 0;
+    accent-color: white;
+    cursor: pointer;
+}
+.player-content {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+}
+.player-track {
+    position: static;
+    max-width: none;
+    min-width: 0;
+}
+.player-details {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    gap: 4px;
+}
+.player-details strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 18px;
+}
+#player-artist {
+    color: #d2d2d2;
+    font-size: 14px;
+}
+#playback-status {
+    color: #e88;
+    font-size: 12px;
+}
+.player-controls {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+}
+.player-controls button {
+    display: grid;
+    place-items: center;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+}
+.player-controls button[aria-pressed='true'] {
+    filter: drop-shadow(0 0 4px white);
+}
+.player-controls button:hover {
+    opacity: 0.7;
+}
+.player-controls .player-toggle {
+    width: 48px;
+    height: 48px;
+}
+.player-toggle span {
+    display: none;
+}
+.player-toggle.is-paused img {
+    display: none;
+}
+.player-toggle.is-paused span {
+    display: block;
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: white;
+    position: relative;
+}
+.player-toggle.is-paused span::after {
+    content: '';
+    position: absolute;
+    top: 15px;
+    left: 20px;
+    border-top: 9px solid transparent;
+    border-bottom: 9px solid transparent;
+    border-left: 13px solid #121212;
+}
+.player-sound {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 12px;
+    color: #949494;
+    font-size: 14px;
+}
+.player-sound input {
+    width: 99px;
+    accent-color: white;
+}
+.player audio {
+    display: none;
+}
+@media (max-width: 600px) {
+    .player-content {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 10px;
+        min-height: 76px;
+        padding: 12px 16px;
+    }
+    .player-cover {
+        flex-basis: 44px;
+        height: 44px;
+    }
+    .player-details strong {
+        font-size: 14px;
+    }
+    .player-controls {
+        gap: 12px;
+    }
+    .player-controls #player-shuffle,
+    .player-controls #player-repeat,
+    .player-sound {
+        display: none;
+    }
+}
+.player-heart {
+    margin-left: 16px;
+}
+@media (max-width: 600px) {
+    .player-heart {
+        display: none;
+    }
+}
