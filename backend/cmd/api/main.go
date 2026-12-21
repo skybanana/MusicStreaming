@@ -51,6 +51,7 @@ func main() {
 		}
 	}
 	db := stdlib.OpenDB(*config)
+	db.SetMaxOpenConns(50)
 	defer db.Close()
 	if err := db.Ping(); err != nil {
 		log.Fatal(err)

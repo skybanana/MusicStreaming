@@ -2,10 +2,11 @@ import http from 'k6/http';
 import { check, sleep } from 'k6';
 
 const config = JSON.parse(open('./playback-config.json'));
-
+const vus = Number(__ENV.VUS || config.vus);
+const duration = __ENV.DURATION || config.duration;
 export const options = {
-  vus: Number(__ENV.VUS || config.vus),
-  duration: __ENV.DURATION || config.duration,
+  vus,
+  duration,
   discardResponseBodies: true,
 };
 
