@@ -127,7 +127,28 @@ func consumeJobs(db *sql.DB, url string) error {
 	}
 }
 
-// transcodeJob은 임시 AAC 파일을 만들고 검증한 후 곡과 작업 상태를 갱신한다.
+// packageHLS는 AAC 파일을 재인코딩 없이 HLS 재생목록과 세그먼트로 만든다.
+func packageHLS(ctx context.Context, audioPath string) error {
+	destination := audioPath + ".hls"
+	if _, err := os.Stat(filepath.Join(destination, "index.m3u8")); err == nil {
+		return nil
+	}
+	temp, err := os.MkdirTemp(filepath.Dir(audioPath), ".hls-*")
+	if err != nil {
+		return err
+	}
+	defer os.RemoveAll(temp)
+	err = exec.CommandContext(ctx, "ffmpeg", "-v", "error", "-y", "-i", audioPath, "-vn", "-c:a", "copy", "-f", "hls", "-hls_time", "6", "-hls_playlist_type", "vod", "-hls_segment_filename", filepath.Join(temp, "segment%d.ts"), filepath.Join(temp, "index.m3u8")).Run()
+	if err != nil {
+		return err
+	}
+	if _, err = os.Stat(filepath.Join(temp, "index.m3u8")); err != nil {
+		return err
+	}
+	return os.Rename(temp, destination)
+}
+
+// transcodeJob은 AAC와 HLS 파일을 생성하고 검증한 후 곡과 작업 상태를 갱신한다.
 func transcodeJob(db *sql.DB, id string) error {
 	var source, status string
 	err := db.QueryRow(`SELECT s.original_path, j.status FROM upload_jobs j JOIN songs s ON s.id=j.song_id WHERE j.id=$1`, id).Scan(&source, &status)
@@ -181,6 +202,9 @@ func transcodeJob(db *sql.DB, id string) error {
 	}
 	if err == nil {
 		err = os.Rename(temp, final)
+	}
+	if err == nil {
+		err = packageHLS(ctx, final)
 	}
 	tx, dbErr := db.Begin()
 	if dbErr != nil {

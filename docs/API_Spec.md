@@ -36,6 +36,7 @@
 | 음원 업로드 | `POST /api/songs` | 필요 |
 | 업로드 상태 | `GET /api/upload-jobs/{job_id}` | 필요, 업로드한 사용자 |
 | 음원 재생 | `GET /api/songs/{id}/audio` | 불필요 |
+| HLS 재생목록과 세그먼트 | `GET /api/songs/{id}/hls/{file}` | 불필요 |
 | 재생 이벤트 및 위치 전송 | `POST /api/events` | 재생 위치는 필요, 나머지는 선택 |
 | 최근 재생 목록 | `GET /api/users/me/recent-plays` | 필요 |
 | 곡별 재생 통계 | `GET /api/stats/songs` | 불필요 |
@@ -131,8 +132,10 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 경로 | `POST /api/songs`, `GET /api/songs`, `GET /api/songs/{id}/audio`, `GET /api/upload-jobs/{job_id}` |
+| 경로 | `POST /api/songs`, `GET /api/songs`, `GET /api/songs/{id}/audio`, `GET /api/songs/{id}/hls/{file}`, `GET /api/upload-jobs/{job_id}` |
 | 업로드 요청 | `multipart/form-data`에 `file`과 필요한 경우 `title`, `artist` 전송. 파일 태그에 없는 항목은 입력받아 재전송한다. WAV, FLAC, MP3, OGG를 지원하며 요청 전체 최대 100 MiB |
 | 업로드 성공 | `202 Accepted`, `{"job_id":"song-id","song_id":"song-id","status":"UPLOADED"}`. 현재 작업 ID와 곡 ID는 같다. |
 | 작업 접수 | PostgreSQL에 작업을 저장하면 202를 반환한다. RabbitMQ가 일시적으로 중단되어도 DB에 대기 작업을 보관하고 연결 복구 후 발행하므로, 위 목표 계약의 메시지 브로커 장애 시 503과 다르다. |
 | 범위 | 내부 워커가 AAC/M4A로 변환하고 결과를 검증한 뒤 READY 또는 FAILED를 기록한다. 상태 조회, 목록 조회와 READY 파일 재생을 제공한다. 계정, 검색 및 집계는 아직 구현되지 않았다. |
+
+HLS 재생목록 경로는 `/api/songs/{id}/hls/index.m3u8`이며 `application/vnd.apple.mpegurl`로 반환한다. 재생목록에 기재된 `segment0.ts` 등의 세그먼트는 같은 디렉터리에서 `video/mp2t`로 제공한다. 곡이 준비되지 않으면 `409`, 곡 또는 HLS 파일이 없으면 `404`를 반환한다. 기존 웹 플레이어는 M4A를 사용한다.

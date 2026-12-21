@@ -56,6 +56,15 @@ func TestSongsAPI(t *testing.T) {
 	if err := os.WriteFile(path, []byte("0123456789"), 0600); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.Mkdir(path+".hls", 0700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(path+".hls", "index.m3u8"), []byte("#EXTM3U\nsegment0.ts\n"), 0600); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(path+".hls", "segment0.ts"), []byte("segment"), 0600); err != nil {
+		t.Fatal(err)
+	}
 	_, err = db.Exec(`INSERT INTO songs (id,title,artist,status,audio_path,original_sha256) VALUES ('ready','Title','Artist','READY',$1,'a'), ('duplicate','Duplicate','Artist','UPLOADED',NULL,'a'), ('pending','Pending','Artist','UPLOADED',NULL,'b'), ('missing-file','Missing','Artist','READY','missing.m4a','c')`, path)
 	if err != nil {
 		t.Fatal(err)
@@ -95,6 +104,24 @@ func TestSongsAPI(t *testing.T) {
 		}
 		if tc.body != "" && (res.Body.String() != tc.body || res.Header().Get("Content-Type") != "audio/mp4" || res.Header().Get("Content-Range") != tc.contentRange || res.Header().Get("Accept-Ranges") != "bytes") {
 			t.Errorf("%s: body %q headers %v", tc.id, res.Body.String(), res.Header())
+		}
+	}
+	for _, tc := range []struct {
+		path              string
+		code              int
+		contentType, body string
+	}{
+		{"/api/songs/ready/hls/index.m3u8", 200, "application/vnd.apple.mpegurl", "#EXTM3U\nsegment0.ts\n"},
+		{"/api/songs/ready/hls/segment0.ts", 200, "video/mp2t", "segment"},
+		{"/api/songs/ready/hls/segment1.ts", 404, "", ""},
+		{"/api/songs/ready/hls/other.ts", 404, "", ""},
+		{"/api/songs/pending/hls/index.m3u8", 409, "", ""},
+		{"/api/songs/absent/hls/index.m3u8", 404, "", ""},
+	} {
+		res := httptest.NewRecorder()
+		router.ServeHTTP(res, httptest.NewRequest("GET", tc.path, nil))
+		if res.Code != tc.code || (tc.body != "" && (res.Body.String() != tc.body || res.Header().Get("Content-Type") != tc.contentType)) {
+			t.Errorf("%s: status=%d body=%q headers=%v", tc.path, res.Code, res.Body.String(), res.Header())
 		}
 	}
 }

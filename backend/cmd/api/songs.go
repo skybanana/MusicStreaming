@@ -6,6 +6,8 @@ import (
 	"errors"
 	"net/http"
 	"os"
+	"path/filepath"
+	"regexp"
 )
 
 type song struct {
@@ -13,6 +15,47 @@ type song struct {
 	Title  string `json:"title"`
 	Artist string `json:"artist"`
 	Status string `json:"status"`
+}
+
+// songHLS는 준비된 곡의 HLS 재생목록과 세그먼트를 반환한다.
+func songHLS(db *sql.DB, w http.ResponseWriter, r *http.Request) {
+	name := r.PathValue("file")
+	if name != "index.m3u8" && !regexp.MustCompile(`^segment[0-9]+\.ts$`).MatchString(name) {
+		http.NotFound(w, r)
+		return
+	}
+	var status string
+	var path sql.NullString
+	err := db.QueryRowContext(r.Context(), "SELECT status, audio_path FROM songs WHERE id = $1", r.PathValue("id")).Scan(&status, &path)
+	if errors.Is(err, sql.ErrNoRows) {
+		http.Error(w, `{"error":{"code":"NOT_FOUND","message":"곡을 찾을 수 없습니다."}}`, 404)
+		return
+	}
+	if err != nil {
+		http.Error(w, `{"error":{"code":"INTERNAL","message":"곡을 조회할 수 없습니다."}}`, 500)
+		return
+	}
+	if status != "READY" {
+		http.Error(w, `{"error":{"code":"CONFLICT","message":"재생 준비가 되지 않았습니다."}}`, 409)
+		return
+	}
+	file, err := os.Open(filepath.Join(path.String+".hls", name))
+	if err != nil {
+		http.NotFound(w, r)
+		return
+	}
+	defer file.Close()
+	info, err := file.Stat()
+	if err != nil {
+		http.Error(w, `{"error":{"code":"INTERNAL","message":"파일을 읽을 수 없습니다."}}`, 500)
+		return
+	}
+	if name == "index.m3u8" {
+		w.Header().Set("Content-Type", "application/vnd.apple.mpegurl")
+	} else {
+		w.Header().Set("Content-Type", "video/mp2t")
+	}
+	http.ServeContent(w, r, name, info.ModTime(), file)
 }
 
 // listSongs는 저장된 곡과 처리 상태를 반환한다.

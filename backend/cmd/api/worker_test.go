@@ -1,9 +1,12 @@
 package main
 
 import (
+	"context"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strings"
 	"testing"
 
 	"github.com/jackc/pgx/v5"
@@ -67,6 +70,34 @@ func TestTranscodeJob(t *testing.T) {
 		}
 	}
 	if _, err := os.Stat(filepath.Join(dir, "uploads", "audio-ok.m4a")); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "uploads", "audio-ok.m4a.hls", "index.m3u8")); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// TestPackageHLS는 실제 AAC 음원을 재인코딩 없이 HLS로 패키징한다.
+func TestPackageHLS(t *testing.T) {
+	if _, err := exec.LookPath("ffmpeg"); err != nil {
+		t.Skip("ffmpeg가 필요합니다")
+	}
+	dir := t.TempDir()
+	audio := filepath.Join(dir, "song.m4a")
+	if output, err := exec.Command("ffmpeg", "-v", "error", "-f", "lavfi", "-i", "sine=frequency=440:duration=8", "-c:a", "aac", audio).CombinedOutput(); err != nil {
+		t.Fatalf("AAC 생성 실패: %v %s", err, output)
+	}
+	if err := packageHLS(context.Background(), audio); err != nil {
+		t.Fatal(err)
+	}
+	playlist, err := os.ReadFile(filepath.Join(audio+".hls", "index.m3u8"))
+	if err != nil || !strings.Contains(string(playlist), "segment0.ts") || !strings.Contains(string(playlist), "#EXT-X-ENDLIST") {
+		t.Fatalf("재생목록 오류: %s %v", playlist, err)
+	}
+	if _, err := os.Stat(filepath.Join(audio+".hls", "segment0.ts")); err != nil {
+		t.Fatal(err)
+	}
+	if err := packageHLS(context.Background(), audio); err != nil {
 		t.Fatal(err)
 	}
 }
