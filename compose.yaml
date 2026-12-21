@@ -1,4 +1,17 @@
 services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: musicstreaming
+      RABBITMQ_DEFAULT_PASS: localdev
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
   db:
     image: postgres:17
     environment:
@@ -18,8 +31,11 @@ services:
     build: .
     environment:
       DATABASE_URL: postgres://musicstreaming:localdev@db:5432/musicstreaming?sslmode=disable
+      RABBITMQ_URL: amqp://musicstreaming:localdev@rabbitmq:5672/
     depends_on:
       db:
+        condition: service_healthy
+      rabbitmq:
         condition: service_healthy
     ports:
       - "127.0.0.1:18080:18080"
@@ -29,3 +45,4 @@ services:
 volumes:
   postgres_data:
   audio_data:
+  rabbitmq_data:

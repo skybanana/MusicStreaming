@@ -18,7 +18,7 @@
 | `401` | 로그인 필요 또는 로그인 실패 (`UNAUTHENTICATED`) |
 | `403` | 접근 권한 없음 (`FORBIDDEN`) |
 | `404` | 대상 없음 (`NOT_FOUND`) |
-| `409` | 중복 계정 또는 재생 준비가 되지 않음 (`CONFLICT`) |
+| `409` | 중복 계정·음원 또는 재생 준비가 되지 않음 (`CONFLICT`) |
 | `413` | 요청 크기 초과 (`RESOURCE_EXHAUSTED`) |
 | `500` | 서버 내부 오류 (`INTERNAL`) |
 | `503` | 작업 접수 또는 이벤트 발행에 필요한 서비스 이용 불가 (`UNAVAILABLE`) |
@@ -53,7 +53,7 @@
 
 | 항목 | 요청과 응답 |
 | --- | --- |
-| `GET /api/songs` | 성공 `200 OK`. 곡 목록을 배열로 반환: `[{"id":"song-id","title":"Test song","artist":"Test artist","status":"READY"}]`. 곡이 없으면 `[]`. 처리 중인 곡도 상태와 함께 표시한다. |
+| `GET /api/songs` | 성공 `200 OK`. 곡 목록을 배열로 반환: `[{"id":"song-id","title":"Test song","artist":"Test artist","status":"READY"}]`. 곡이 없으면 `[]`. 동일한 원본 파일은 READY 상태를 우선하고 생성 시각과 ID 순서로 한 곡만 표시한다. 처리 중인 곡도 상태와 함께 표시한다. |
 | `GET /api/songs/search?q={검색어}` | 필수 쿼리 `q`로 제목 또는 아티스트를 검색. 성공 `200 OK`, 목록과 같은 형태의 배열. 결과가 없으면 `[]`, 빈 검색어는 `400`. 검색 인덱스의 비동기 반영으로 최신 변경이 즉시 보이지 않을 수 있다. |
 | `status` | `UPLOADED`, `PROCESSING`, `READY`, `FAILED` 중 하나. `READY`만 재생 가능. |
 
@@ -62,12 +62,14 @@
 | 항목 | 내용 |
 | --- | --- |
 | 메서드와 경로 | `POST /api/songs` |
-| 요청 형식 | `multipart/form-data`. 필수 필드 `file`은 음원 파일, `title`은 곡 제목, `artist`는 아티스트 이름 |
+| 요청 형식 | `multipart/form-data`. `file`은 필수이며 선택 필드 `title`, `artist`는 파일 태그보다 우선한다. 생략한 값은 파일 메타데이터에서 읽는다. |
+| 메타데이터 누락 | 제목이나 아티스트가 없으면 `400`과 `{"error":{"code":"MISSING_METADATA","message":"없는 곡 정보를 입력해 주세요."},"title":"찾은 제목 또는 빈 문자열","artist":"찾은 아티스트 또는 빈 문자열"}`을 반환한다. 누락된 값을 입력받아 파일과 함께 다시 전송한다. |
 | 지원 형식 | WAV, FLAC, MP3, OGG. 확장자나 Content-Type만 신뢰하지 않고 파일 내용을 확인한다. 지원하지 않거나 읽을 수 없는 파일은 `400`을 반환한다. |
 | 파일 제한 | 요청 전체 최대 100 MiB. multipart 오버헤드 포함 |
 | 성공 | 원본 수신과 작업 접수 후 변환을 기다리지 않고 `202 Accepted`, `{"job_id":"job-id","song_id":"song-id","status":"UPLOADED"}` |
 | 실패 | 잘못된 요청 `400`, 크기 초과 `413`, 저장 실패 `500`, 작업 접수 불가 `503`. 접수 실패 시 부분 파일을 정리한다. |
-| 재시도 | 응답을 받지 못하면 접수 여부를 알 수 없다. 재시도는 별도 작업으로 처리된다. |
+| 중복 | 원본 파일의 SHA-256 해시가 기존 곡과 같으면 `409 Conflict`, `{"error":{"code":"DUPLICATE_SONG","message":"이미 업로드된 음원 파일입니다."}}`을 반환한다. 파일 내용이 달라진 같은 곡은 구분하지 못한다. |
+| 재시도 | 응답을 받지 못한 뒤 동일 파일을 재시도하면 기존 접수 여부에 따라 `409`가 반환될 수 있다. |
 
 ## 업로드 상태 조회
 
@@ -129,7 +131,8 @@
 
 | 항목 | 내용 |
 | --- | --- |
-| 경로 | `POST /api/songs`, `GET /api/songs`, `GET /api/songs/{id}/audio` |
-| 업로드 요청 | `multipart/form-data`에 `file`, `title`, `artist` 전송. WAV, FLAC, MP3, OGG를 지원하며 요청 전체 최대 100 MiB |
-| 업로드 성공 | 현재는 `201 Created`, `{"song_id":"song-id","status":"UPLOADED"}`. 변환 작업 접수는 아직 구현하지 않아 목표 계약의 202와 작업 ID는 반환하지 않는다. |
-| 범위 | 원본 및 PostgreSQL 메타데이터 저장, 목록 조회와 READY 파일 재생을 제공한다. 변환 기능이 없어 새 업로드는 READY로 전환되지 않는다. 작업 상태 조회, 계정, 검색 및 집계는 아직 구현되지 않았다. |
+| 경로 | `POST /api/songs`, `GET /api/songs`, `GET /api/songs/{id}/audio`, `GET /api/upload-jobs/{job_id}` |
+| 업로드 요청 | `multipart/form-data`에 `file`과 필요한 경우 `title`, `artist` 전송. 파일 태그에 없는 항목은 입력받아 재전송한다. WAV, FLAC, MP3, OGG를 지원하며 요청 전체 최대 100 MiB |
+| 업로드 성공 | `202 Accepted`, `{"job_id":"song-id","song_id":"song-id","status":"UPLOADED"}`. 현재 작업 ID와 곡 ID는 같다. |
+| 작업 접수 | PostgreSQL에 작업을 저장하면 202를 반환한다. RabbitMQ가 일시적으로 중단되어도 DB에 대기 작업을 보관하고 연결 복구 후 발행하므로, 위 목표 계약의 메시지 브로커 장애 시 503과 다르다. |
+| 범위 | 내부 워커가 AAC/M4A로 변환하고 결과를 검증한 뒤 READY 또는 FAILED를 기록한다. 상태 조회, 목록 조회와 READY 파일 재생을 제공한다. 계정, 검색 및 집계는 아직 구현되지 않았다. |

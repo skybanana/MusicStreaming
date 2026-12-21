@@ -17,7 +17,7 @@ type song struct {
 
 // listSongs는 저장된 곡과 처리 상태를 반환한다.
 func listSongs(db *sql.DB, w http.ResponseWriter, r *http.Request) {
-	rows, err := db.QueryContext(r.Context(), "SELECT id, title, artist, status FROM songs ORDER BY created_at, id")
+	rows, err := db.QueryContext(r.Context(), "SELECT id, title, artist, status FROM (SELECT id, title, artist, status, created_at, row_number() OVER (PARTITION BY original_sha256 ORDER BY (status = 'READY') DESC, created_at, id) AS position FROM songs) ranked WHERE position = 1 ORDER BY created_at, id")
 	if err != nil {
 		http.Error(w, `{"error":{"code":"INTERNAL","message":"곡을 조회할 수 없습니다."}}`, 500)
 		return

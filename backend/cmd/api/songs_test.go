@@ -48,7 +48,7 @@ func TestSongsAPI(t *testing.T) {
 	db := stdlib.OpenDB(*config)
 	defer db.Close()
 	db.SetMaxOpenConns(1)
-	_, err = db.Exec(`CREATE TEMP TABLE songs (id text, title text, artist text, status text, audio_path text, created_at timestamptz DEFAULT now())`)
+	_, err = db.Exec(`CREATE TEMP TABLE songs (id text, title text, artist text, status text, audio_path text, original_sha256 text, created_at timestamptz DEFAULT now())`)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -56,7 +56,7 @@ func TestSongsAPI(t *testing.T) {
 	if err := os.WriteFile(path, []byte("0123456789"), 0600); err != nil {
 		t.Fatal(err)
 	}
-	_, err = db.Exec(`INSERT INTO songs (id,title,artist,status,audio_path) VALUES ('ready','Title','Artist','READY',$1), ('pending','Pending','Artist','UPLOADED',NULL), ('missing-file','Missing','Artist','READY','missing.m4a')`, path)
+	_, err = db.Exec(`INSERT INTO songs (id,title,artist,status,audio_path,original_sha256) VALUES ('ready','Title','Artist','READY',$1,'a'), ('duplicate','Duplicate','Artist','UPLOADED',NULL,'a'), ('pending','Pending','Artist','UPLOADED',NULL,'b'), ('missing-file','Missing','Artist','READY','missing.m4a','c')`, path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -66,6 +66,11 @@ func TestSongsAPI(t *testing.T) {
 	var songs []song
 	if list.Code != http.StatusOK || json.Unmarshal(list.Body.Bytes(), &songs) != nil || len(songs) != 3 {
 		t.Fatalf("list: %d %s", list.Code, list.Body.String())
+	}
+	for _, item := range songs {
+		if item.ID == "duplicate" {
+			t.Fatal("재생 가능한 중복 곡 대신 대기 중인 곡이 표시됨")
+		}
 	}
 	for _, tc := range []struct {
 		id, rangeHeader    string

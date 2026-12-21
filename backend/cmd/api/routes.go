@@ -11,6 +11,7 @@ func newRouter(db *sql.DB) *http.ServeMux {
 	mux.HandleFunc("POST /api/songs", func(w http.ResponseWriter, r *http.Request) { uploadSong(db, w, r) })
 	mux.HandleFunc("GET /api/songs", func(w http.ResponseWriter, r *http.Request) { listSongs(db, w, r) })
 	mux.HandleFunc("GET /api/songs/{id}/audio", func(w http.ResponseWriter, r *http.Request) { songAudio(db, w, r) })
+	mux.HandleFunc("GET /api/upload-jobs/{id}", func(w http.ResponseWriter, r *http.Request) { getJob(db, w, r) })
 	mux.Handle("/", http.FileServer(http.Dir("../frontend")))
 	return mux
 }
