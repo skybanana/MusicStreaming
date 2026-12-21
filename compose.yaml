@@ -60,6 +60,8 @@ services:
     restart: "no"
 
   app:
+    cpus: 1.0
+    mem_limit: 2g
     build: .
     environment:
       DATABASE_URL: postgres://musicstreaming:localdev@db:5432/musicstreaming?sslmode=disable
