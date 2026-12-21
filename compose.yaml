@@ -1,0 +1,48 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    environment:
+      RABBITMQ_DEFAULT_USER: musicstreaming
+      RABBITMQ_DEFAULT_PASS: localdev
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_DB: musicstreaming
+      POSTGRES_USER: musicstreaming
+      POSTGRES_PASSWORD: localdev
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations/001_songs.sql:/docker-entrypoint-initdb.d/001_songs.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U musicstreaming -d musicstreaming"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://musicstreaming:localdev@db:5432/musicstreaming?sslmode=disable
+      RABBITMQ_URL: amqp://musicstreaming:localdev@rabbitmq:5672/
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:18080:18080"
+    volumes:
+      - audio_data:/app/backend/uploads
+
+volumes:
+  postgres_data:
+  audio_data:
+  rabbitmq_data:
