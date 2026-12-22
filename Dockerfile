@@ -18,5 +18,4 @@ WORKDIR /app/backend
 COPY --from=backend /server /usr/local/bin/server
 COPY --from=frontend /app/frontend /app/frontend
 RUN mkdir -p /app/backend/uploads
-EXPOSE 18080
 CMD ["server"]

@@ -160,6 +160,10 @@ func main() {
 		log.Fatal(err)
 	}
 	go runWorker(db, os.Getenv("RABBITMQ_URL"))
-	log.Println("서버 주소: http://localhost:18080")
-	log.Fatal(http.ListenAndServe(":18080", newRouter(db)))
+	port := os.Getenv("PORT")
+	if port == "" {
+		port = "18080"
+	}
+	log.Printf("HTTP 서버 포트: %s", port)
+	log.Fatal(http.ListenAndServe(":"+port, newRouter(db)))
 }
