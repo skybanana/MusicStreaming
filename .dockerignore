@@ -1,0 +1,10 @@
+.git
+.agent
+.agents
+.codex
+frontend/node_modules
+frontend/dist
+frontend/*.tsbuildinfo
+backend/.env
+backend/uploads
+songs

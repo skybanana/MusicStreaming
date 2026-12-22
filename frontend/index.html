@@ -7,19 +7,120 @@
         <link rel="stylesheet" href="styles.css" />
     </head>
     <body>
+        <div class="top">
+            <header class="navigation" aria-label="상단 탐색 영역">
+                <a class="upload-link" href="upload.html">
+                    <img src="assets/upload.svg" alt="" />
+                    <span>Upload Track</span>
+                </a>
+                <div class="navigation-actions">
+                    <div class="search-placeholder" aria-label="검색 준비 중">
+                        <img src="assets/search.svg" alt="" />
+                        <span>Search music, artist, albums...</span>
+                    </div>
+                    <button
+                        class="notification-button"
+                        type="button"
+                        aria-label="알림 준비 중"
+                        disabled>
+                        <img src="assets/notification.svg" alt="" />
+                    </button>
+                </div>
+            </header>
+        </div>
         <main class="main-content">
             <div class="content">
-                <div class="navigation-and-releases">
-                    <header
-                        class="navigation"
-                        aria-label="상단 탐색 영역"></header>
-                    <section
-                        class="releases"
-                        aria-label="인기 앨범 영역"></section>
-                </div>
-                <section class="songs" aria-label="인기 곡 영역"></section>
+                <section class="releases" aria-labelledby="releases-heading">
+                    <h2 id="releases-heading">Popular Releases</h2>
+                    <div class="release-placeholders" aria-hidden="true">
+                        <span></span><span></span><span></span> <span></span
+                        ><span></span><span></span>
+                    </div>
+                    <p class="release-empty">등록된 앨범 정보가 없습니다.</p>
+                </section>
+                <section class="songs" aria-labelledby="songs-heading">
+                    <h1 id="songs-heading">Popular Song</h1>
+                    <div class="song-list" aria-live="polite"></div>
+                </section>
             </div>
         </main>
-        <footer class="player" aria-label="음악 재생 영역"></footer>
+        <footer class="player" aria-label="음악 재생 영역" hidden>
+            <input
+                id="player-progress"
+                class="player-progress"
+                type="range"
+                min="0"
+                max="1000"
+                value="0"
+                aria-label="재생 위치" />
+            <div class="player-content">
+                <div class="player-track">
+                    <span class="player-cover" aria-hidden="true"></span>
+                    <div class="player-details">
+                        <strong id="player-title"></strong
+                        ><span id="player-artist"></span
+                        ><span id="playback-status" role="status"></span>
+                    </div>
+                    <img
+                        class="player-heart"
+                        src="assets/player-heart.svg"
+                        alt=""
+                        aria-hidden="true" />
+                </div>
+                <div class="player-controls">
+                    <button
+                        id="player-shuffle"
+                        type="button"
+                        aria-label="무작위 재생"
+                        aria-pressed="false">
+                        <img src="assets/player-shuffle.svg" alt="" />
+                    </button>
+                    <button
+                        id="player-previous"
+                        type="button"
+                        aria-label="이전 곡">
+                        <img src="assets/player-previous.svg" alt="" />
+                    </button>
+                    <button
+                        id="player-toggle"
+                        class="player-toggle"
+                        type="button"
+                        aria-label="일시정지">
+                        <img
+                            src="assets/player-pause.svg"
+                            alt="" /><span></span>
+                    </button>
+                    <button id="player-next" type="button" aria-label="다음 곡">
+                        <img src="assets/player-next.svg" alt="" />
+                    </button>
+                    <button
+                        id="player-repeat"
+                        type="button"
+                        aria-label="한 곡 반복"
+                        aria-pressed="false">
+                        <img src="assets/player-repeat.svg" alt="" />
+                    </button>
+                </div>
+                <div class="player-sound">
+                    <span id="player-time">0:00 / 0:00</span>
+                    <button
+                        id="player-mute"
+                        type="button"
+                        aria-label="음소거"
+                        aria-pressed="false">
+                        <img src="assets/player-volume.svg" alt="" /></button
+                    ><input
+                        id="player-volume"
+                        type="range"
+                        min="0"
+                        max="1"
+                        step="0.01"
+                        value="1"
+                        aria-label="음량" />
+                </div>
+                <audio id="audio-player" aria-label="음악 재생"></audio>
+            </div>
+        </footer>
+        <script type="module" src="dist/songs.js"></script>
     </body>
 </html>

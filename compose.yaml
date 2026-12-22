@@ -1,0 +1,104 @@
+services:
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: musicstreaming
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-localdev}
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  db:
+    image: postgres:17
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: musicstreaming
+      POSTGRES_USER: musicstreaming
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./backend/migrations/001_songs.sql:/docker-entrypoint-initdb.d/001_songs.sql:ro
+      - ./backend/migrations/002_play_stats.sql:/docker-entrypoint-initdb.d/002_play_stats.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U musicstreaming -d musicstreaming"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+
+  kafka:
+    image: apache/kafka:3.9.1
+    restart: unless-stopped
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "kafka:9092", "--create", "--if-not-exists", "--topic", "play-events", "--partitions", "1", "--replication-factor", "1"]
+    restart: "no"
+
+  app:
+    restart: unless-stopped
+    cpus: 1.0
+    mem_limit: 2g
+    build: .
+    ports:
+      - "${APP_BIND_ADDRESS:-127.0.0.1}:${APP_PORT:-18080}:${APP_PORT:-18080}"
+    environment:
+      PORT: ${APP_PORT:-18080}
+      PG_HOST: db
+      PG_PORT: 5432
+      PG_DATABASE: musicstreaming
+      PG_USER: musicstreaming
+      PG_PASSWORD: ${POSTGRES_PASSWORD:-localdev}
+      RABBITMQ_URL: amqp://musicstreaming:${RABBITMQ_PASSWORD:-localdev}@rabbitmq:5672/
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_PLAY_EVENTS_TOPIC: play-events
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+    volumes:
+      - audio_data:/app/backend/uploads
+
+  k6:
+    image: grafana/k6:latest
+    profiles: ["test"]
+    environment:
+      BASE_URL: http://app:${APP_PORT:-18080}
+      K6_WEB_DASHBOARD: "true"
+    volumes:
+      - ./test:/scripts:ro
+      - ./test/load-results:/results
+
+volumes:
+  postgres_data:
+  audio_data:
+  rabbitmq_data:
+  kafka_data:

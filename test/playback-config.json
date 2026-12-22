@@ -1,0 +1,9 @@
+{
+  "baseURL": "http://localhost:18080",
+  "songID": "2111530471",
+  "vus": 8000,
+  "duration": "1m",
+  "rampUp": "30s",
+  "K6_WEB_DASHBOARD" : "true",
+  "K6_WEB_DASHBOARD_EXPORT" : "playback-report.html"
+}

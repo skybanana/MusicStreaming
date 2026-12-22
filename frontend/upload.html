@@ -9,9 +9,11 @@
     <body>
         <main class="upload-main">
             <div class="upload-workspace">
-                <header
-                    class="upload-navigation"
-                    aria-label="Page navigation"></header>
+                <header class="upload-navigation" aria-label="Page navigation">
+                    <a class="back-home" href="/">
+                        <img src="assets/upload-back.svg" alt="" /> Back to Home
+                    </a>
+                </header>
                 <div class="upload-heading">
                     <p class="upload-eyebrow">Track Management</p>
                     <h1>Upload Track</h1>
@@ -28,8 +30,66 @@
                             <h2 id="audio-heading">Audio file</h2>
                             <p>Choose the source file for your track.</p>
                         </div>
-                        <div class="audio-drop-area"></div>
+                        <div class="audio-drop-area" id="drop-area">
+                            <span class="upload-icon"
+                                ><img src="assets/upload-file.svg" alt=""
+                            /></span>
+                            <div class="drop-instructions">
+                                <strong
+                                    >Drag and drop an audio file here</strong
+                                >
+                                <span>or choose a file from your device</span>
+                            </div>
+                            <label class="browse-files" for="audio-file"
+                                ><img src="assets/upload-folder.svg" alt="" />
+                                Browse files</label
+                            >
+                        </div>
+                        <input
+                            id="audio-file"
+                            type="file"
+                            accept=".wav,.flac,.mp3,.ogg" />
+                        <div class="selected-file" id="selected-file" hidden>
+                            <span class="selected-icon"
+                                ><img src="assets/upload-selected.svg" alt=""
+                            /></span>
+                            <div>
+                                <strong id="selected-name"></strong
+                                ><span id="selected-size"></span>
+                            </div>
+                            <span class="file-type" id="selected-type"></span>
+                            <label class="change-file" for="audio-file"
+                                >Change</label
+                            >
+                        </div>
+                        <div
+                            class="processing-summary"
+                            id="processing-summary"
+                            hidden>
+                            <p class="upload-eyebrow" id="stage-number">
+                                STEP 01 / 04
+                            </p>
+                            <h2 id="stage-title">
+                                Uploading the original file
+                            </h2>
+                            <p id="stage-description">
+                                The original file is being transferred.
+                            </p>
+                        </div>
+                        <form id="metadata-form" hidden>
+                            <p>파일에 없는 곡 정보를 입력해 주세요.</p>
+                            <div id="title-field" hidden>
+                                <label for="title">Title</label>
+                                <input id="title" type="text" />
+                            </div>
+                            <div id="artist-field" hidden>
+                                <label for="artist">Artist</label>
+                                <input id="artist" type="text" />
+                            </div>
+                            <button type="submit">업로드 계속</button>
+                        </form>
                         <p class="upload-guidance">
+                            <img src="assets/upload-info.svg" alt="" />
                             You can follow each step in the progress panel.
                         </p>
                     </section>
@@ -37,11 +97,64 @@
                         class="upload-panel progress-panel"
                         aria-labelledby="progress-heading">
                         <h2 id="progress-heading">Upload progress</h2>
-                        <div class="progress-content"></div>
+                        <div class="progress-summary">
+                            <div>
+                                <span id="progress-count"
+                                    >0 of 4 steps complete</span
+                                ><span id="progress-percent">0%</span>
+                            </div>
+                            <div class="progress-segments">
+                                <span></span><span></span><span></span
+                                ><span></span>
+                            </div>
+                        </div>
+                        <ol class="processing-steps">
+                            <li>
+                                <span class="step-marker">01</span>
+                                <div>
+                                    <strong>Original upload</strong
+                                    ><span class="step-status">Waiting</span>
+                                    <p>Transfer the original audio file.</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="step-marker">02</span>
+                                <div>
+                                    <strong>Transcode &amp; store media</strong
+                                    ><span class="step-status">Waiting</span>
+                                    <p>
+                                        Save playable media to the playback
+                                        database.
+                                    </p>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="step-marker">03</span>
+                                <div>
+                                    <strong>Metadata upload</strong
+                                    ><span class="step-status">Waiting</span>
+                                    <p>Upload the track metadata.</p>
+                                </div>
+                            </li>
+                            <li>
+                                <span class="step-marker">04</span>
+                                <div>
+                                    <strong>Track registration</strong
+                                    ><span class="step-status">Waiting</span>
+                                    <p>Register the processed track.</p>
+                                </div>
+                            </li>
+                        </ol>
+                        <div
+                            class="progress-content"
+                            id="upload-status"
+                            role="status"
+                            aria-live="polite"></div>
                     </section>
                 </div>
             </div>
         </main>
         <footer class="player" aria-label="음악 재생 영역"></footer>
+        <script type="module" src="dist/main.js"></script>
     </body>
 </html>
