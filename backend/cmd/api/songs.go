@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 )
 
 type song struct {
@@ -60,7 +61,11 @@ func songHLS(db *sql.DB, w http.ResponseWriter, r *http.Request) {
 
 // listSongs는 메타데이터가 완성된 재생 가능한 곡을 반환한다.
 func listSongs(db *sql.DB, w http.ResponseWriter, r *http.Request) {
-	rows, err := db.QueryContext(r.Context(), "SELECT id, title, artist, duration_seconds FROM (SELECT id, title, artist, duration_seconds, created_at, row_number() OVER (PARTITION BY original_sha256 ORDER BY created_at, id) AS position FROM songs WHERE status = 'READY' AND btrim(title) <> '' AND btrim(artist) <> '' AND duration_seconds > 0 AND duration_seconds < 'Infinity'::float8 AND audio_path IS NOT NULL AND btrim(audio_path) <> '') ranked WHERE position = 1 ORDER BY created_at, id")
+	offset, _ := strconv.Atoi(r.URL.Query().Get("offset"))
+	if offset < 0 {
+		offset = 0
+	}
+	rows, err := db.QueryContext(r.Context(), "SELECT id, title, artist, duration_seconds FROM (SELECT id, title, artist, duration_seconds, created_at, row_number() OVER (PARTITION BY original_sha256 ORDER BY created_at, id) AS position FROM songs WHERE status = 'READY' AND btrim(title) <> '' AND btrim(artist) <> '' AND duration_seconds > 0 AND duration_seconds < 'Infinity'::float8 AND audio_path IS NOT NULL AND btrim(audio_path) <> '') ranked WHERE position = 1 ORDER BY created_at, id LIMIT 10 OFFSET $1", offset)
 	if err != nil {
 		http.Error(w, `{"error":{"code":"INTERNAL","message":"곡을 조회할 수 없습니다."}}`, 500)
 		return

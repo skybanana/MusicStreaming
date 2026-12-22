@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 beforeEach(() => {
     vi.useFakeTimers()
     document.body.innerHTML = `
-        <div class="song-list"></div>
+        <main class="main-content"><div class="song-list"></div></main>
         <footer class="player" hidden><span id="playback-status"></span>
         <span id="player-title"></span><span id="player-artist"></span>
         <input id="player-progress"><input id="player-volume" type="range" min="0" max="1" step="0.01" value="1"><button id="player-mute"></button><span id="player-time"></span>
@@ -30,6 +30,40 @@ afterEach(() => {
 })
 
 describe('음악 목록', () => {
+    it('처음 10곡을 불러오고 목록을 내리면 다음 곡을 불러온다', async () => {
+        const songs = Array.from({ length: 11 }, (_, index) => ({
+            id: String(index),
+            title: `곡 ${index}`,
+            artist: '가수',
+            duration_seconds: 60,
+        }))
+        const fetch = vi.fn(async (url: string) => ({
+            ok: true,
+            json: async () =>
+                url.includes('offset=10')
+                    ? songs.slice(10)
+                    : songs.slice(0, 10),
+        }))
+        vi.stubGlobal('fetch', fetch)
+        await import('../src/songs')
+        await vi.advanceTimersByTimeAsync(0)
+        expect(document.querySelectorAll('.song-row')).toHaveLength(10)
+        const main = document.querySelector<HTMLElement>('.main-content')!
+        Object.defineProperties(main, {
+            clientHeight: { value: 100 },
+            scrollHeight: { value: 300 },
+        })
+        main.scrollTop = 100
+        main.dispatchEvent(new Event('scroll'))
+        await vi.advanceTimersByTimeAsync(0)
+        expect(fetch).toHaveBeenCalledTimes(1)
+        main.scrollTop = 200
+        main.dispatchEvent(new Event('scroll'))
+        await vi.advanceTimersByTimeAsync(0)
+        expect(fetch).toHaveBeenCalledWith('/api/songs?offset=10')
+        expect(document.querySelectorAll('.song-row')).toHaveLength(11)
+    })
+
     it('저장된 음량을 복원하고 음소거와 음량 변경을 적용한다', async () => {
         localStorage.setItem('player-volume', '0.4')
         vi.stubGlobal(

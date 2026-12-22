@@ -7,43 +7,37 @@
         <link rel="stylesheet" href="styles.css" />
     </head>
     <body>
+        <div class="top">
+            <header class="navigation" aria-label="상단 탐색 영역">
+                <a class="upload-link" href="upload.html">
+                    <img src="assets/upload.svg" alt="" />
+                    <span>Upload Track</span>
+                </a>
+                <div class="navigation-actions">
+                    <div class="search-placeholder" aria-label="검색 준비 중">
+                        <img src="assets/search.svg" alt="" />
+                        <span>Search music, artist, albums...</span>
+                    </div>
+                    <button
+                        class="notification-button"
+                        type="button"
+                        aria-label="알림 준비 중"
+                        disabled>
+                        <img src="assets/notification.svg" alt="" />
+                    </button>
+                </div>
+            </header>
+        </div>
         <main class="main-content">
             <div class="content">
-                <div class="navigation-and-releases">
-                    <header class="navigation" aria-label="상단 탐색 영역">
-                        <a class="upload-link" href="upload.html">
-                            <img src="assets/upload.svg" alt="" />
-                            <span>Upload Track</span>
-                        </a>
-                        <div class="navigation-actions">
-                            <div
-                                class="search-placeholder"
-                                aria-label="검색 준비 중">
-                                <img src="assets/search.svg" alt="" />
-                                <span>Search music, artist, albums...</span>
-                            </div>
-                            <button
-                                class="notification-button"
-                                type="button"
-                                aria-label="알림 준비 중"
-                                disabled>
-                                <img src="assets/notification.svg" alt="" />
-                            </button>
-                        </div>
-                    </header>
-                    <section
-                        class="releases"
-                        aria-labelledby="releases-heading">
-                        <h2 id="releases-heading">Popular Releases</h2>
-                        <div class="release-placeholders" aria-hidden="true">
-                            <span></span><span></span><span></span> <span></span
-                            ><span></span><span></span>
-                        </div>
-                        <p class="release-empty">
-                            등록된 앨범 정보가 없습니다.
-                        </p>
-                    </section>
-                </div>
+                <section class="releases" aria-labelledby="releases-heading">
+                    <h2 id="releases-heading">Popular Releases</h2>
+                    <div class="release-placeholders" aria-hidden="true">
+                        <span></span><span></span><span></span> <span></span
+                        ><span></span><span></span>
+                    </div>
+                    <p class="release-empty">등록된 앨범 정보가 없습니다.</p>
+                </section>
                 <section class="songs" aria-labelledby="songs-heading">
                     <h1 id="songs-heading">Popular Song</h1>
                     <div class="song-list" aria-live="polite"></div>

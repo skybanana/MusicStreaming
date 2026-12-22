@@ -21,28 +21,75 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
       - ./backend/migrations/001_songs.sql:/docker-entrypoint-initdb.d/001_songs.sql:ro
+      - ./backend/migrations/002_play_stats.sql:/docker-entrypoint-initdb.d/002_play_stats.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U musicstreaming -d musicstreaming"]
       interval: 3s
       timeout: 3s
       retries: 20
 
+  kafka:
+    image: apache/kafka:3.9.1
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:9092,CONTROLLER://:9093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+    volumes:
+      - kafka_data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list > /dev/null 2>&1"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+  kafka-init:
+    image: apache/kafka:3.9.1
+    depends_on:
+      kafka:
+        condition: service_healthy
+    entrypoint: ["/opt/kafka/bin/kafka-topics.sh"]
+    command: ["--bootstrap-server", "kafka:9092", "--create", "--if-not-exists", "--topic", "play-events", "--partitions", "1", "--replication-factor", "1"]
+    restart: "no"
+
   app:
+    cpus: 1.0
+    mem_limit: 2g
     build: .
+    ports:
+      - "127.0.0.1:18080:18080"
     environment:
       DATABASE_URL: postgres://musicstreaming:localdev@db:5432/musicstreaming?sslmode=disable
       RABBITMQ_URL: amqp://musicstreaming:localdev@rabbitmq:5672/
+      KAFKA_BROKERS: kafka:9092
+      KAFKA_PLAY_EVENTS_TOPIC: play-events
     depends_on:
       db:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
-    ports:
-      - "127.0.0.1:18080:18080"
     volumes:
       - audio_data:/app/backend/uploads
+
+  k6:
+    image: grafana/k6:latest
+    profiles: ["test"]
+    environment:
+      BASE_URL: http://app:18080
+      K6_WEB_DASHBOARD: "true"
+    volumes:
+      - ./test:/scripts:ro
+      - ./test/load-results:/results
 
 volumes:
   postgres_data:
   audio_data:
   rabbitmq_data:
+  kafka_data:

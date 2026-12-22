@@ -5,6 +5,8 @@ backend/uploads/
 backend/.env
 frontend/dist/
 frontend/*.tsbuildinfo
+songs
+test/load-results/
 
 # Go binaries and test artifacts
 *.exe

@@ -12,7 +12,19 @@ body {
     font-family: Manrope, sans-serif;
 }
 
+body:has(.main-content) {
+    height: 100vh;
+    min-height: 0;
+    overflow: hidden;
+}
+
+.top {
+    padding: 32px 28px 0;
+}
+
 .main-content {
+    min-height: 0;
+    overflow-y: auto;
     display: flex;
     flex: 1;
     justify-content: center;
@@ -21,16 +33,10 @@ body {
 
 .content {
     display: flex;
-    flex: 1;
+    width: 100%;
     flex-direction: column;
     gap: 38px;
     max-width: 808px;
-}
-
-.navigation-and-releases {
-    display: flex;
-    flex-direction: column;
-    gap: 37px;
 }
 
 .navigation {
@@ -38,6 +44,8 @@ body {
     justify-content: space-between;
     align-items: center;
     height: 48px;
+    max-width: 808px;
+    margin: 0 auto;
 }
 
 .upload-link {
@@ -133,7 +141,10 @@ body {
 }
 
 .songs {
+    display: flex;
     flex: 1;
+    flex-direction: column;
+    min-height: 0;
     color: #fff;
     font-family: Manrope, sans-serif;
 }
@@ -331,6 +342,10 @@ body {
 }
 
 @media (max-width: 600px) {
+    .top {
+        padding: 20px 20px 0;
+    }
+
     .main-content {
         padding: 20px 20px 32px;
     }
@@ -349,10 +364,6 @@ body {
 
     .upload-link {
         order: 1;
-    }
-
-    .navigation-and-releases {
-        gap: 22px;
     }
 
     .release-placeholders {
